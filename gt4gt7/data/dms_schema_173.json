@@ -1,0 +1,3750 @@
+{
+ "version": "GT7_1.73",
+ "note": "bss_va and tid from the game's DMS registry (1.73); str_offsets null = inferred at extraction",
+ "tables": [
+  {
+   "tid": 458,
+   "names": [
+    "ACTIVEWING.dmsb"
+   ],
+   "bss_va": 113584144,
+   "row_size": 408,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 535,
+   "names": [
+    "AILevelCoeff.dmsb"
+   ],
+   "bss_va": 109522000,
+   "row_size": 24,
+   "str_offsets": []
+  },
+  {
+   "tid": 609,
+   "names": [
+    "AIR_CLEANER.dmsb"
+   ],
+   "bss_va": 113584080,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 395,
+   "names": [
+    "ANTILAG.dmsb"
+   ],
+   "bss_va": 113584176,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 549,
+   "names": [
+    "ArcadeAISkill.dmsb"
+   ],
+   "bss_va": 113590096,
+   "row_size": 72,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 135,
+   "names": [
+    "ArcadeCars.dmsb"
+   ],
+   "bss_va": 109522032,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 624,
+   "names": [
+    "ArcadeCourses.dmsb"
+   ],
+   "bss_va": 109522064,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 542,
+   "names": [
+    "ArcadeCourseSkillGroups.dmsb"
+   ],
+   "bss_va": 109522096,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 550,
+   "names": [
+    "ArcadeGlobalBoost.dmsb"
+   ],
+   "bss_va": 113590128,
+   "row_size": 56,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 543,
+   "names": [
+    "ArcadeSkillGroups.dmsb"
+   ],
+   "bss_va": 113590064,
+   "row_size": 88,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 167,
+   "names": [
+    "ASCC.dmsb"
+   ],
+   "bss_va": 113584112,
+   "row_size": 200,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 158,
+   "names": [
+    "ASPIRATION_TYPE.dmsb"
+   ],
+   "bss_va": 109522128,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 587,
+   "names": [
+    "AssistPreset.dmsb"
+   ],
+   "bss_va": 113586960,
+   "row_size": 64,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 242,
+   "names": [
+    "AVATAR_MET.dmsb"
+   ],
+   "bss_va": 119987392,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 243,
+   "names": [
+    "AVATAR_SET.dmsb"
+   ],
+   "bss_va": 109522160,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 244,
+   "names": [
+    "AVATAR_SUIT.dmsb"
+   ],
+   "bss_va": 120052944,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 482,
+   "names": [
+    "AWS_CONTROLLER.dmsb"
+   ],
+   "bss_va": 113584208,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 538,
+   "names": [
+    "BoostLevelCoeff.dmsb"
+   ],
+   "bss_va": 109522192,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 295,
+   "names": [
+    "BoP.dmsb"
+   ],
+   "bss_va": 113584336,
+   "row_size": 64,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 438,
+   "names": [
+    "BRAKE.dmsb"
+   ],
+   "bss_va": 113584240,
+   "row_size": 88,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 439,
+   "names": [
+    "BRAKE_PAD.dmsb"
+   ],
+   "bss_va": 113584304,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 440,
+   "names": [
+    "BRAKECONTROLLER.dmsb"
+   ],
+   "bss_va": 113584272,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 470,
+   "names": [
+    "BrakeType.dmsb"
+   ],
+   "bss_va": 109522224,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 452,
+   "names": [
+    "CALIPER_COLOR.dmsb"
+   ],
+   "bss_va": 113586640,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 232,
+   "names": [
+    "CAR_NAME_ALPHABET.dmsb"
+   ],
+   "bss_va": 113586224,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 233,
+   "names": [
+    "CAR_NAME_JAPAN.dmsb"
+   ],
+   "bss_va": 113586192,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 205,
+   "names": [
+    "CARCLASS_TYPE.dmsb"
+   ],
+   "bss_va": 109522256,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 523,
+   "names": [
+    "CarClassCoeff.dmsb"
+   ],
+   "bss_va": 109522288,
+   "row_size": 128,
+   "str_offsets": []
+  },
+  {
+   "tid": 524,
+   "names": [
+    "CarClassDiffCoeff.dmsb"
+   ],
+   "bss_va": 109522320,
+   "row_size": 136,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 469,
+   "names": [
+    "CarCodeList.dmsb"
+   ],
+   "bss_va": 113584368,
+   "row_size": 96,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 643,
+   "names": [
+    "CarCollection.dmsb"
+   ],
+   "bss_va": 120003008,
+   "row_size": 160,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 601,
+   "names": [
+    "CarCollectionRace.dmsb"
+   ],
+   "bss_va": 120002976,
+   "row_size": 184,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 257,
+   "names": [
+    "CARCUSTOM_INFO.dmsb"
+   ],
+   "bss_va": 113584432,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 597,
+   "names": [
+    "CarFlags.dmsb"
+   ],
+   "bss_va": 113584464,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    32
+   ]
+  },
+  {
+   "tid": 141,
+   "names": [
+    "CarList.dmsb"
+   ],
+   "bss_va": 109522384,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 525,
+   "names": [
+    "CarNumCoeff.dmsb"
+   ],
+   "bss_va": 109522416,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 708,
+   "names": [
+    "CarPoolList.dmsb"
+   ],
+   "bss_va": 109522480,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 709,
+   "names": [
+    "CarPool.dmsb"
+   ],
+   "bss_va": 109522448,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 494,
+   "names": [
+    "CarSettingDescription.dmsb"
+   ],
+   "bss_va": 109522512,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 468,
+   "names": [
+    "CarSpecHidden.dmsb"
+   ],
+   "bss_va": 113584496,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 560,
+   "names": [
+    "CarSpecific.dmsb"
+   ],
+   "bss_va": 113584528,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 460,
+   "names": [
+    "CarType.dmsb"
+   ],
+   "bss_va": 113584560,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 713,
+   "names": [
+    "CarViewerStages.dmsb"
+   ],
+   "bss_va": 113596240,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 72,
+   "names": [
+    "CATALYST.dmsb"
+   ],
+   "bss_va": 109522608,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 694,
+   "names": [
+    "CHASSIS.dmsb"
+   ],
+   "bss_va": 113584592,
+   "row_size": 464,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 641,
+   "names": [
+    "ChatFixedPhrase.dmsb"
+   ],
+   "bss_va": 109522640,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 684,
+   "names": [
+    "ChinaNgNickname.dmsb"
+   ],
+   "bss_va": 109522672,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 532,
+   "names": [
+    "CleanRaceBonusCoeff.dmsb"
+   ],
+   "bss_va": 109522704,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 62,
+   "names": [
+    "CLUTCH.dmsb"
+   ],
+   "bss_va": 113584624,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 670,
+   "names": [
+    "CollectorsLevelReward.dmsb"
+   ],
+   "bss_va": 109522736,
+   "row_size": 56,
+   "str_offsets": null
+  },
+  {
+   "tid": 504,
+   "names": [
+    "ColorCluster.dmsb"
+   ],
+   "bss_va": 113586896,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 488,
+   "names": [
+    "CommonReward.dmsb"
+   ],
+   "bss_va": 120003072,
+   "row_size": 64,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 485,
+   "names": [
+    "CommonRewardType.dmsb"
+   ],
+   "bss_va": 120004000,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 610,
+   "names": [
+    "COMPUTER.dmsb"
+   ],
+   "bss_va": 113584656,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 692,
+   "names": [
+    "ConditionalTexts.dmsb"
+   ],
+   "bss_va": 109522768,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 646,
+   "names": [
+    "ConversationCondition.dmsb"
+   ],
+   "bss_va": 109522800,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 644,
+   "names": [
+    "ConversationGTCafe.dmsb"
+   ],
+   "bss_va": 120054992,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    40
+   ]
+  },
+  {
+   "tid": 645,
+   "names": [
+    "ConversationGTCafeMsg.dmsb"
+   ],
+   "bss_va": 109522832,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    32
+   ]
+  },
+  {
+   "tid": 400,
+   "names": [
+    "ConversationRace.dmsb"
+   ],
+   "bss_va": 120055024,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 401,
+   "names": [
+    "ConversationRaceMsg.dmsb"
+   ],
+   "bss_va": 109522896,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 184,
+   "names": [
+    "COUNTRY.dmsb"
+   ],
+   "bss_va": 113588032,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 268,
+   "names": [
+    "COURSE_CONDITION.dmsb"
+   ],
+   "bss_va": 109522960,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 690,
+   "names": [
+    "COURSE_LAYOUT.dmsb"
+   ],
+   "bss_va": 120047920,
+   "row_size": 440,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    64,
+    160,
+    168,
+    288,
+    336,
+    344,
+    352
+   ]
+  },
+  {
+   "tid": 637,
+   "names": [
+    "COURSE_LAYOUT_SKY.dmsb"
+   ],
+   "bss_va": 113586256,
+   "row_size": 184,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    40,
+    48,
+    64,
+    96,
+    112,
+    120,
+    128,
+    136,
+    144
+   ]
+  },
+  {
+   "tid": 259,
+   "names": [
+    "COURSE_WEATHER_HOURLY.dmsb"
+   ],
+   "bss_va": 113586320,
+   "row_size": 88,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 260,
+   "names": [
+    "COURSE_WEATHER_MONTHLY.dmsb"
+   ],
+   "bss_va": 113586288,
+   "row_size": 136,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 522,
+   "names": [
+    "CourseCoeff.dmsb"
+   ],
+   "bss_va": 109522992,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 408,
+   "names": [
+    "CUSTOM_BRAKE_RELATION.dmsb"
+   ],
+   "bss_va": 113584688,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 407,
+   "names": [
+    "CUSTOM_BRAKECALIPER.dmsb"
+   ],
+   "bss_va": 109523024,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 406,
+   "names": [
+    "CUSTOM_BRAKEDISK.dmsb"
+   ],
+   "bss_va": 109523056,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 344,
+   "names": [
+    "CUSTOM_PARTS_PRICE.dmsb"
+   ],
+   "bss_va": 113586544,
+   "row_size": 280,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 611,
+   "names": [
+    "DISPLACEMENT.dmsb"
+   ],
+   "bss_va": 113584720,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 379,
+   "names": [
+    "DisplayType.dmsb"
+   ],
+   "bss_va": 109523088,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 241,
+   "names": [
+    "DRIVERCOLOR_SP.dmsb"
+   ],
+   "bss_va": 109528240,
+   "row_size": 504,
+   "str_offsets": [
+    8,
+    496
+   ]
+  },
+  {
+   "tid": 473,
+   "names": [
+    "DriverDefaultColorBody.dmsb"
+   ],
+   "bss_va": 109523120,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 472,
+   "names": [
+    "DriverDefaultColorHead.dmsb"
+   ],
+   "bss_va": 109523152,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 568,
+   "names": [
+    "DriverLevel.dmsb"
+   ],
+   "bss_va": 113592064,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 432,
+   "names": [
+    "DriverName.dmsb"
+   ],
+   "bss_va": 109523184,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 429,
+   "names": [
+    "DriverNameCountry.dmsb"
+   ],
+   "bss_va": 109523248,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 431,
+   "names": [
+    "DriverNameCountryByInitialType.dmsb"
+   ],
+   "bss_va": 109523280,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 428,
+   "names": [
+    "DriverNameInitialType.dmsb"
+   ],
+   "bss_va": 109523344,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 430,
+   "names": [
+    "DriverNameInitialTypeByCountry.dmsb"
+   ],
+   "bss_va": 109523376,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 661,
+   "names": [
+    "DriverStyleList.dmsb"
+   ],
+   "bss_va": 109523440,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    24,
+    40
+   ]
+  },
+  {
+   "tid": 166,
+   "names": [
+    "DRIVETRAIN.dmsb"
+   ],
+   "bss_va": 113584752,
+   "row_size": 152,
+   "str_offsets": [
+    8,
+    16,
+    40
+   ]
+  },
+  {
+   "tid": 165,
+   "names": [
+    "DRIVETRAIN_4WD_TYPE.dmsb"
+   ],
+   "bss_va": 109523504,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 157,
+   "names": [
+    "DRIVETRAIN_TYPE.dmsb"
+   ],
+   "bss_va": 109523536,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 696,
+   "names": [
+    "ENGINE.dmsb"
+   ],
+   "bss_va": 113584784,
+   "row_size": 648,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    104,
+    120,
+    592,
+    608,
+    640
+   ]
+  },
+  {
+   "tid": 592,
+   "names": [
+    "EngineList.dmsb"
+   ],
+   "bss_va": 113584816,
+   "row_size": 72,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 593,
+   "names": [
+    "EnginePartsList.dmsb"
+   ],
+   "bss_va": 113584848,
+   "row_size": 200,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 349,
+   "names": [
+    "EntityKeyMap.dmsb"
+   ],
+   "bss_va": 109523600,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 250,
+   "names": [
+    "EventFolder.dmsb"
+   ],
+   "bss_va": 120047888,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 101,
+   "names": [
+    "EventSettingItems.dmsb"
+   ],
+   "bss_va": 109523632,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 99,
+   "names": [
+    "EventSettingPanes.dmsb"
+   ],
+   "bss_va": 109523664,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 104,
+   "names": [
+    "EventSettingPulldowns.dmsb"
+   ],
+   "bss_va": 109523696,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 105,
+   "names": [
+    "EventSettingPulldownValues.dmsb"
+   ],
+   "bss_va": 109523728,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 106,
+   "names": [
+    "EventSettingSliders.dmsb"
+   ],
+   "bss_va": 109523760,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 588,
+   "names": [
+    "EventTable.dmsb"
+   ],
+   "bss_va": 120003040,
+   "row_size": 192,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    104,
+    112,
+    120,
+    128,
+    144,
+    160,
+    168,
+    176
+   ]
+  },
+  {
+   "tid": 489,
+   "names": [
+    "EventType.dmsb"
+   ],
+   "bss_va": 120003136,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 608,
+   "names": [
+    "EXHAUST_MANIFOLD.dmsb"
+   ],
+   "bss_va": 113584880,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 712,
+   "names": [
+    "FamilyModePage.dmsb"
+   ],
+   "bss_va": 120085328,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 705,
+   "names": [
+    "FamilyModeLaps.dmsb"
+   ],
+   "bss_va": 109523856,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 702,
+   "names": [
+    "FamilyModeEventType.dmsb"
+   ],
+   "bss_va": 109523824,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 711,
+   "names": [
+    "FamilyModeEvent.dmsb"
+   ],
+   "bss_va": 109523792,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 61,
+   "names": [
+    "FLYWHEEL.dmsb"
+   ],
+   "bss_va": 109523888,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 322,
+   "names": [
+    "FRONT_AERO.dmsb"
+   ],
+   "bss_va": 113586000,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 520,
+   "names": [
+    "GameModeCoeff.dmsb"
+   ],
+   "bss_va": 109523920,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 396,
+   "names": [
+    "GAZETTER_ADM1S.dmsb"
+   ],
+   "bss_va": 113593216,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 397,
+   "names": [
+    "GAZETTER_ADM2S.dmsb"
+   ],
+   "bss_va": 113593248,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 444,
+   "names": [
+    "GEAR.dmsb"
+   ],
+   "bss_va": 113584912,
+   "row_size": 304,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 265,
+   "names": [
+    "GEAR_PATTERN.dmsb"
+   ],
+   "bss_va": 109523952,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 266,
+   "names": [
+    "GEAR_TYPE.dmsb"
+   ],
+   "bss_va": 109523984,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 484,
+   "names": [
+    "GiftItem.dmsb"
+   ],
+   "bss_va": 120075872,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 315,
+   "names": [
+    "GTAutoCustomPartsItem.dmsb"
+   ],
+   "bss_va": 119989584,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 287,
+   "names": [
+    "GTAutoMessages.dmsb"
+   ],
+   "bss_va": 119987936,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    56,
+    64
+   ]
+  },
+  {
+   "tid": 262,
+   "names": [
+    "GTAutoPaintFolder.dmsb"
+   ],
+   "bss_va": 109524016,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 600,
+   "names": [
+    "GTCafeMenuMessages.dmsb"
+   ],
+   "bss_va": 119988096,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    56,
+    64
+   ]
+  },
+  {
+   "tid": 371,
+   "names": [
+    "GTCafeMessages.dmsb"
+   ],
+   "bss_va": 119988032,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    56,
+    64
+   ]
+  },
+  {
+   "tid": 515,
+   "names": [
+    "GTWChampionship.dmsb"
+   ],
+   "bss_va": 120003104,
+   "row_size": 112,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 383,
+   "names": [
+    "GTWING.dmsb"
+   ],
+   "bss_va": 109524048,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 339,
+   "names": [
+    "GTWProgress.dmsb"
+   ],
+   "bss_va": 109524112,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 303,
+   "names": [
+    "HomeGarageStages.dmsb"
+   ],
+   "bss_va": 109524144,
+   "row_size": 160,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    88,
+    96,
+    104,
+    112,
+    120,
+    128,
+    136
+   ]
+  },
+  {
+   "tid": 293,
+   "names": [
+    "HomeMessages.dmsb"
+   ],
+   "bss_va": 119987968,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 639,
+   "names": [
+    "ICENGINE_TYPE.dmsb"
+   ],
+   "bss_va": 109524176,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 70,
+   "names": [
+    "INTAKE_MANIFOLD.dmsb"
+   ],
+   "bss_va": 109524208,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 336,
+   "names": [
+    "INTERCOOLER.dmsb"
+   ],
+   "bss_va": 113584944,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 649,
+   "names": [
+    "InvitationCar.dmsb"
+   ],
+   "bss_va": 113588064,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 651,
+   "names": [
+    "KioskCars.dmsb"
+   ],
+   "bss_va": 109524240,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 533,
+   "names": [
+    "LapThresholdCoeff.dmsb"
+   ],
+   "bss_va": 109524272,
+   "row_size": 128,
+   "str_offsets": []
+  },
+  {
+   "tid": 506,
+   "names": [
+    "LapTime.dmsb"
+   ],
+   "bss_va": 109524304,
+   "row_size": 80,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 578,
+   "names": [
+    "License.dmsb"
+   ],
+   "bss_va": 120058432,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 380,
+   "names": [
+    "LicenseCondition.dmsb"
+   ],
+   "bss_va": 120080432,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 340,
+   "names": [
+    "LIGHTBULB.dmsb"
+   ],
+   "bss_va": 113585008,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 56,
+   "names": [
+    "LIGHTWEIGHT.dmsb"
+   ],
+   "bss_va": 113585040,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 402,
+   "names": [
+    "LiveryColorPalette.dmsb"
+   ],
+   "bss_va": 109524336,
+   "row_size": 24,
+   "str_offsets": [
+    16
+   ]
+  },
+  {
+   "tid": 437,
+   "names": [
+    "LiveryColorPaletteDriverSuit.dmsb"
+   ],
+   "bss_va": 109524368,
+   "row_size": 24,
+   "str_offsets": [
+    16
+   ]
+  },
+  {
+   "tid": 249,
+   "names": [
+    "LiveryDecal.dmsb"
+   ],
+   "bss_va": 109524400,
+   "row_size": 72,
+   "str_offsets": [
+    16,
+    48
+   ]
+  },
+  {
+   "tid": 370,
+   "names": [
+    "LiveryDecalCategory.dmsb"
+   ],
+   "bss_va": 109524432,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 369,
+   "names": [
+    "LiveryDecalCategoryType.dmsb"
+   ],
+   "bss_va": 109524496,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 358,
+   "names": [
+    "LiveryPresetCamera.dmsb"
+   ],
+   "bss_va": 109524528,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 138,
+   "names": [
+    "LobbyCourses.dmsb"
+   ],
+   "bss_va": 109524560,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 338,
+   "names": [
+    "LocationUnlock.dmsb"
+   ],
+   "bss_va": 120047952,
+   "row_size": 12,
+   "str_offsets": []
+  },
+  {
+   "tid": 633,
+   "names": [
+    "LotteryCarBirthday.dmsb"
+   ],
+   "bss_va": 109524592,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 519,
+   "names": [
+    "LotteryCarL.dmsb"
+   ],
+   "bss_va": 120060544,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 518,
+   "names": [
+    "LotteryCarM.dmsb"
+   ],
+   "bss_va": 120060512,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 517,
+   "names": [
+    "LotteryCarS.dmsb"
+   ],
+   "bss_va": 120060480,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 617,
+   "names": [
+    "LotteryDwoReward.dmsb"
+   ],
+   "bss_va": 109524624,
+   "row_size": 60,
+   "str_offsets": []
+  },
+  {
+   "tid": 564,
+   "names": [
+    "LotteryPartsL.dmsb"
+   ],
+   "bss_va": 120060608,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 565,
+   "names": [
+    "LotteryPartsM.dmsb"
+   ],
+   "bss_va": 120060640,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 569,
+   "names": [
+    "LotteryTuner.dmsb"
+   ],
+   "bss_va": 109524656,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 445,
+   "names": [
+    "LSD.dmsb"
+   ],
+   "bss_va": 113584976,
+   "row_size": 248,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 319,
+   "names": [
+    "MAINTENANCE_PRICE.dmsb"
+   ],
+   "bss_va": 113586576,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 351,
+   "names": [
+    "MapList.dmsb"
+   ],
+   "bss_va": 119985216,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 357,
+   "names": [
+    "MapModels.dmsb"
+   ],
+   "bss_va": 120003264,
+   "row_size": 56,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    48
+   ]
+  },
+  {
+   "tid": 503,
+   "names": [
+    "MaterialType.dmsb"
+   ],
+   "bss_va": 113586928,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 675,
+   "names": [
+    "MEASURED_TIRE.dmsb"
+   ],
+   "bss_va": 113585616,
+   "row_size": 808,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 681,
+   "names": [
+    "MEASURED_TIRE_INDEX.dmsb"
+   ],
+   "bss_va": 109524720,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 635,
+   "names": [
+    "MenuBookRace.dmsb"
+   ],
+   "bss_va": 120003296,
+   "row_size": 104,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 211,
+   "names": [
+    "MenuCourseList.dmsb"
+   ],
+   "bss_va": 109524752,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 606,
+   "names": [
+    "Mission.dmsb"
+   ],
+   "bss_va": 109524784,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    56,
+    64,
+    72
+   ]
+  },
+  {
+   "tid": 583,
+   "names": [
+    "MissionEvent.dmsb"
+   ],
+   "bss_va": 109524816,
+   "row_size": 56,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 359,
+   "names": [
+    "MODEL_AERO.dmsb"
+   ],
+   "bss_va": 109524848,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    32
+   ]
+  },
+  {
+   "tid": 683,
+   "names": [
+    "MODEL_INFO.dmsb"
+   ],
+   "bss_va": 109524880,
+   "row_size": 496,
+   "str_offsets": [
+    8,
+    64,
+    88,
+    480
+   ]
+  },
+  {
+   "tid": 511,
+   "names": [
+    "MODEL_ROLL_CAGE.dmsb"
+   ],
+   "bss_va": 113585104,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 356,
+   "names": [
+    "ModelEventType.dmsb"
+   ],
+   "bss_va": 119985280,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 446,
+   "names": [
+    "MOTOR.dmsb"
+   ],
+   "bss_va": 113585136,
+   "row_size": 176,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 276,
+   "names": [
+    "MsgBubbles.dmsb"
+   ],
+   "bss_va": 119988592,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 277,
+   "names": [
+    "MsgCharacters.dmsb"
+   ],
+   "bss_va": 119988528,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 278,
+   "names": [
+    "MsgFaces.dmsb"
+   ],
+   "bss_va": 119988560,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 284,
+   "names": [
+    "MsgList.dmsb"
+   ],
+   "bss_va": 109524976,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 285,
+   "names": [
+    "MsgTypes.dmsb"
+   ],
+   "bss_va": 109525008,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 607,
+   "names": [
+    "MUFFLER.dmsb"
+   ],
+   "bss_va": 113585168,
+   "row_size": 104,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 685,
+   "names": [
+    "Museum.dmsb"
+   ],
+   "bss_va": 113586480,
+   "row_size": 88,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    48,
+    56
+   ]
+  },
+  {
+   "tid": 594,
+   "names": [
+    "MusicRallyEvent.dmsb"
+   ],
+   "bss_va": 113593136,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64
+   ]
+  },
+  {
+   "tid": 612,
+   "names": [
+    "NATUNE.dmsb"
+   ],
+   "bss_va": 113585200,
+   "row_size": 104,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 447,
+   "names": [
+    "NOS.dmsb"
+   ],
+   "bss_va": 113585232,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 416,
+   "names": [
+    "ONLINE_CHANNEL.dmsb"
+   ],
+   "bss_va": 109525040,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 557,
+   "names": [
+    "PAINTCOLOR_SP.dmsb"
+   ],
+   "bss_va": 113586448,
+   "row_size": 848,
+   "str_offsets": [
+    8,
+    16,
+    128
+   ]
+  },
+  {
+   "tid": 270,
+   "names": [
+    "PAINTCOLOR_SP_TYPE.dmsb"
+   ],
+   "bss_va": 109525072,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 143,
+   "names": [
+    "PartsCategory.dmsb"
+   ],
+   "bss_va": 120060576,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 599,
+   "names": [
+    "PartsCategoryList.dmsb"
+   ],
+   "bss_va": 109525104,
+   "row_size": 256,
+   "str_offsets": null
+  },
+  {
+   "tid": 294,
+   "names": [
+    "PartsCategoryMessages.dmsb"
+   ],
+   "bss_va": 119987904,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 142,
+   "names": [
+    "PartsIndex.dmsb"
+   ],
+   "bss_va": 109525136,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 682,
+   "names": [
+    "PartsList.dmsb"
+   ],
+   "bss_va": 109525168,
+   "row_size": 112,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 701,
+   "names": [
+    "PatchNewBrandHeritage.dmsb"
+   ],
+   "bss_va": 120064608,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 700,
+   "names": [
+    "PatchNewBrandExperience.dmsb"
+   ],
+   "bss_va": 120064640,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 699,
+   "names": [
+    "PatchNewBrand.dmsb"
+   ],
+   "bss_va": 120064576,
+   "row_size": null,
+   "str_offsets": null,
+   "new_in_173": true
+  },
+  {
+   "tid": 634,
+   "names": [
+    "PatchNewCar.dmsb"
+   ],
+   "bss_va": 120064544,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 693,
+   "names": [
+    "PatchNewEventRace.dmsb"
+   ],
+   "bss_va": 120064736,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 669,
+   "names": [
+    "PatchNewGameFeature.dmsb"
+   ],
+   "bss_va": 109525232,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 642,
+   "names": [
+    "PatchNewLocationLayout.dmsb"
+   ],
+   "bss_va": 120064672,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 650,
+   "names": [
+    "PatchNewMission.dmsb"
+   ],
+   "bss_va": 120064704,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 355,
+   "names": [
+    "PavilionEvents.dmsb"
+   ],
+   "bss_va": 119985312,
+   "row_size": 120,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    88,
+    96,
+    104,
+    112
+   ]
+  },
+  {
+   "tid": 353,
+   "names": [
+    "PavilionEventTypes.dmsb"
+   ],
+   "bss_va": 109525264,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 422,
+   "names": [
+    "PavilionLevel.dmsb"
+   ],
+   "bss_va": 113596272,
+   "row_size": 88,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 354,
+   "names": [
+    "PavilionNotification.dmsb"
+   ],
+   "bss_va": 109525296,
+   "row_size": 56,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 381,
+   "names": [
+    "PavilionTipsMsg.dmsb"
+   ],
+   "bss_va": 119985248,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 492,
+   "names": [
+    "PerformanceInfo.dmsb"
+   ],
+   "bss_va": 109525360,
+   "row_size": 200,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 640,
+   "names": [
+    "PHYSICS_TYPE.dmsb"
+   ],
+   "bss_va": 109525392,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 688,
+   "names": [
+    "PowerPackEventFilters.dmsb"
+   ],
+   "bss_va": 109525424,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 686,
+   "names": [
+    "PowerPackEventTags.dmsb"
+   ],
+   "bss_va": 109525456,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 689,
+   "names": [
+    "PowerPackFilterRelations.dmsb"
+   ],
+   "bss_va": 109525488,
+   "row_size": 56,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40,
+    48
+   ]
+  },
+  {
+   "tid": 691,
+   "names": [
+    "PowerPackRewardTags.dmsb"
+   ],
+   "bss_va": 109525520,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 687,
+   "names": [
+    "PowerPackTags.dmsb"
+   ],
+   "bss_va": 109525552,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 197,
+   "names": [
+    "POWERSOURCE_TYPE.dmsb"
+   ],
+   "bss_va": 109525584,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 652,
+   "names": [
+    "PresetCars.dmsb"
+   ],
+   "bss_va": 109525616,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 630,
+   "names": [
+    "PresetWeather.dmsb"
+   ],
+   "bss_va": 109525648,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 427,
+   "names": [
+    "ProductVersion.dmsb"
+   ],
+   "bss_va": 113586608,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 63,
+   "names": [
+    "PROPELLERSHAFT.dmsb"
+   ],
+   "bss_va": 113585264,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 0,
+   "names": [
+    "PSNCountry.dmsb"
+   ],
+   "bss_va": 109525680,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 516,
+   "names": [
+    "QuestChampionship.dmsb"
+   ],
+   "bss_va": 120003200,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 289,
+   "names": [
+    "QuestMessages.dmsb"
+   ],
+   "bss_va": 119988000,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 331,
+   "names": [
+    "QuestRequirementConbinations.dmsb"
+   ],
+   "bss_va": 120002880,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    32
+   ]
+  },
+  {
+   "tid": 332,
+   "names": [
+    "QuestRequirements.dmsb"
+   ],
+   "bss_va": 120002912,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 653,
+   "names": [
+    "QuestRewards.dmsb"
+   ],
+   "bss_va": 120004032,
+   "row_size": 56,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 655,
+   "names": [
+    "Quests.dmsb"
+   ],
+   "bss_va": 120055712,
+   "row_size": 128,
+   "str_offsets": [
+    8,
+    32,
+    40,
+    48
+   ]
+  },
+  {
+   "tid": 341,
+   "names": [
+    "QuestStepActions.dmsb"
+   ],
+   "bss_va": 109525776,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 654,
+   "names": [
+    "QuestSteps.dmsb"
+   ],
+   "bss_va": 120003328,
+   "row_size": 56,
+   "str_offsets": [
+    8,
+    32
+   ]
+  },
+  {
+   "tid": 536,
+   "names": [
+    "QuestTarget.dmsb"
+   ],
+   "bss_va": 120003232,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 514,
+   "names": [
+    "RaceDemoList.dmsb"
+   ],
+   "bss_va": 109525840,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 425,
+   "names": [
+    "RaceEventRewardCarGroup.dmsb"
+   ],
+   "bss_va": 109525872,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 426,
+   "names": [
+    "RaceEventRewardCars.dmsb"
+   ],
+   "bss_va": 109525904,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 625,
+   "names": [
+    "RaceEventRewards.dmsb"
+   ],
+   "bss_va": 120080464,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 530,
+   "names": [
+    "RaceHourCoeff.dmsb"
+   ],
+   "bss_va": 109525936,
+   "row_size": 40,
+   "str_offsets": []
+  },
+  {
+   "tid": 288,
+   "names": [
+    "RaceMessages.dmsb"
+   ],
+   "bss_va": 119988064,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 665,
+   "names": [
+    "RaceNumber.dmsb"
+   ],
+   "bss_va": 109560512,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 605,
+   "names": [
+    "RaceResultMessage.dmsb"
+   ],
+   "bss_va": 109525968,
+   "row_size": 64,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 529,
+   "names": [
+    "RankCoeff.dmsb"
+   ],
+   "bss_va": 109526000,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 673,
+   "names": [
+    "ReactionType.dmsb"
+   ],
+   "bss_va": 109526032,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    32
+   ]
+  },
+  {
+   "tid": 323,
+   "names": [
+    "REAR_AERO.dmsb"
+   ],
+   "bss_va": 113586032,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 663,
+   "names": [
+    "RecommendationMessages.dmsb"
+   ],
+   "bss_va": 119988160,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 335,
+   "names": [
+    "RequirementActionTypes.dmsb"
+   ],
+   "bss_va": 109526064,
+   "row_size": 24,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 333,
+   "names": [
+    "RequirementStatusTypes.dmsb"
+   ],
+   "bss_va": 109526096,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 334,
+   "names": [
+    "RequirementWidgetTypes.dmsb"
+   ],
+   "bss_va": 109526128,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 510,
+   "names": [
+    "ROLL_CAGE.dmsb"
+   ],
+   "bss_va": 113586128,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 628,
+   "names": [
+    "RouletteItemID.dmsb"
+   ],
+   "bss_va": 109526160,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 629,
+   "names": [
+    "RouletteLineUp.dmsb"
+   ],
+   "bss_va": 109526192,
+   "row_size": 48,
+   "str_offsets": [
+    40
+   ]
+  },
+  {
+   "tid": 648,
+   "names": [
+    "RouletteRewardType.dmsb"
+   ],
+   "bss_va": 109526224,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 613,
+   "names": [
+    "RouletteTicket.dmsb"
+   ],
+   "bss_va": 120060416,
+   "row_size": 112,
+   "str_offsets": []
+  },
+  {
+   "tid": 647,
+   "names": [
+    "RouletteTicketType.dmsb"
+   ],
+   "bss_va": 109526256,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 310,
+   "names": [
+    "Scapes.dmsb"
+   ],
+   "bss_va": 113586352,
+   "row_size": 208,
+   "str_offsets": [
+    8,
+    16,
+    120,
+    128,
+    136,
+    144,
+    152,
+    160,
+    168,
+    176,
+    184,
+    192
+   ]
+  },
+  {
+   "tid": 119,
+   "names": [
+    "ScapesBrand.dmsb"
+   ],
+   "bss_va": 109526288,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 122,
+   "names": [
+    "ScapesCountry.dmsb"
+   ],
+   "bss_va": 109526320,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 118,
+   "names": [
+    "ScapesCuration.dmsb"
+   ],
+   "bss_va": 113586384,
+   "row_size": 56,
+   "str_offsets": [
+    40
+   ]
+  },
+  {
+   "tid": 120,
+   "names": [
+    "ScapesCurationEntry.dmsb"
+   ],
+   "bss_va": 113586416,
+   "row_size": 120,
+   "str_offsets": [
+    8,
+    16,
+    112
+   ]
+  },
+  {
+   "tid": 632,
+   "names": [
+    "ScapesCurationNew.dmsb"
+   ],
+   "bss_va": 109526352,
+   "row_size": 12,
+   "str_offsets": []
+  },
+  {
+   "tid": 345,
+   "names": [
+    "ScapesMoviePlayList.dmsb"
+   ],
+   "bss_va": 109526384,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24
+   ]
+  },
+  {
+   "tid": 418,
+   "names": [
+    "ScapesMoviePlayListV2.dmsb"
+   ],
+   "bss_va": 109526416,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 117,
+   "names": [
+    "ScapesRelationTag.dmsb"
+   ],
+   "bss_va": 109526448,
+   "row_size": 12,
+   "str_offsets": []
+  },
+  {
+   "tid": 459,
+   "names": [
+    "ScapesSlideshowList.dmsb"
+   ],
+   "bss_va": 109526480,
+   "row_size": 72,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 116,
+   "names": [
+    "ScapesTag.dmsb"
+   ],
+   "bss_va": 109526512,
+   "row_size": 20,
+   "str_offsets": []
+  },
+  {
+   "tid": 235,
+   "names": [
+    "ScapesTagEntry.dmsb"
+   ],
+   "bss_va": 109526544,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 196,
+   "names": [
+    "SCENE_ALIAS.dmsb"
+   ],
+   "bss_va": 109526576,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 378,
+   "names": [
+    "ScoreType.dmsb"
+   ],
+   "bss_va": 109526608,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 481,
+   "names": [
+    "SCType.dmsb"
+   ],
+   "bss_va": 109526640,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 448,
+   "names": [
+    "SIDE_BRAKE.dmsb"
+   ],
+   "bss_va": 113585296,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 671,
+   "names": [
+    "SirenMechanismType.dmsb"
+   ],
+   "bss_va": 109526672,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 46,
+   "names": [
+    "SlideshowPlayList.dmsb"
+   ],
+   "bss_va": 109526704,
+   "row_size": null,
+   "str_offsets": []
+  },
+  {
+   "tid": 69,
+   "names": [
+    "SlideshowSceneCars.dmsb"
+   ],
+   "bss_va": 109526768,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 47,
+   "names": [
+    "SlideshowScenePlayList.dmsb"
+   ],
+   "bss_va": 109526800,
+   "row_size": 120,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40,
+    48
+   ]
+  },
+  {
+   "tid": 513,
+   "names": [
+    "SlideshowTypes.dmsb"
+   ],
+   "bss_va": 109526832,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 662,
+   "names": [
+    "SophyExtraStr.dmsb"
+   ],
+   "bss_va": 109526864,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 668,
+   "names": [
+    "SophyModeEvent.dmsb"
+   ],
+   "bss_va": 113593168,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "tid": 667,
+   "names": [
+    "SophyRaceEvent.dmsb"
+   ],
+   "bss_va": 109526896,
+   "row_size": null,
+   "str_offsets": []
+  },
+  {
+   "tid": 614,
+   "names": [
+    "SportManufacturer.dmsb"
+   ],
+   "bss_va": 113593920,
+   "row_size": 32,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 615,
+   "names": [
+    "SportManufacturerSponsoredCar.dmsb"
+   ],
+   "bss_va": 113593952,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 451,
+   "names": [
+    "StageSequencialCamera.dmsb"
+   ],
+   "bss_va": 109526928,
+   "row_size": 272,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    48,
+    64,
+    80,
+    96,
+    112,
+    128,
+    144,
+    160,
+    176,
+    192,
+    208,
+    224,
+    240,
+    256
+   ]
+  },
+  {
+   "tid": 526,
+   "names": [
+    "StartingGridCoeff.dmsb"
+   ],
+   "bss_va": 109526960,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 449,
+   "names": [
+    "STEER.dmsb"
+   ],
+   "bss_va": 113585328,
+   "row_size": 456,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 509,
+   "names": [
+    "STIFFNESS.dmsb"
+   ],
+   "bss_va": 113585360,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 398,
+   "names": [
+    "StyleList.dmsb"
+   ],
+   "bss_va": 109526992,
+   "row_size": 40,
+   "str_offsets": [
+    16,
+    32
+   ]
+  },
+  {
+   "tid": 316,
+   "names": [
+    "SUPERCHARGER.dmsb"
+   ],
+   "bss_va": 113585424,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 695,
+   "names": [
+    "SUSPENSION.dmsb"
+   ],
+   "bss_va": 113585456,
+   "row_size": 1000,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 68,
+   "names": [
+    "TCSC.dmsb"
+   ],
+   "bss_va": 113585488,
+   "row_size": 128,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 521,
+   "names": [
+    "TimeCoeff.dmsb"
+   ],
+   "bss_va": 109527024,
+   "row_size": 24,
+   "str_offsets": []
+  },
+  {
+   "tid": 566,
+   "names": [
+    "TIRE.dmsb"
+   ],
+   "bss_va": 113585520,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16,
+    32
+   ]
+  },
+  {
+   "tid": 580,
+   "names": [
+    "TIRE_MATERIAL.dmsb"
+   ],
+   "bss_va": 113585648,
+   "row_size": 120,
+   "str_offsets": []
+  },
+  {
+   "tid": 579,
+   "names": [
+    "TIRE_SET.dmsb"
+   ],
+   "bss_va": 119986720,
+   "row_size": 64,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 595,
+   "names": [
+    "TIRECOMPOUND.dmsb"
+   ],
+   "bss_va": 113585552,
+   "row_size": 1456,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 159,
+   "names": [
+    "TIREFORCEVOL.dmsb"
+   ],
+   "bss_va": 113585584,
+   "row_size": 224,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 551,
+   "names": [
+    "TIRELIST.dmsb"
+   ],
+   "bss_va": 113585680,
+   "row_size": 72,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 88,
+   "names": [
+    "TIRESIZE.dmsb"
+   ],
+   "bss_va": 109527088,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 680,
+   "names": [
+    "TIRESIZE_CLASS.dmsb"
+   ],
+   "bss_va": 109527120,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 152,
+   "names": [
+    "TUNER.dmsb"
+   ],
+   "bss_va": 120052208,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 436,
+   "names": [
+    "TUNING_PARTS_PRICE.dmsb"
+   ],
+   "bss_va": 113586512,
+   "row_size": 512,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 573,
+   "names": [
+    "TuningShopItem.dmsb"
+   ],
+   "bss_va": 113586672,
+   "row_size": 96,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    48,
+    56,
+    72,
+    80
+   ]
+  },
+  {
+   "tid": 461,
+   "names": [
+    "TuningShopLevel.dmsb"
+   ],
+   "bss_va": 113586704,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 308,
+   "names": [
+    "TuningShopMessages.dmsb"
+   ],
+   "bss_va": 119988128,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    56
+   ]
+  },
+  {
+   "tid": 318,
+   "names": [
+    "TURBINEKIT.dmsb"
+   ],
+   "bss_va": 113585744,
+   "row_size": 112,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 162,
+   "names": [
+    "VARIATION.dmsb"
+   ],
+   "bss_va": 113585776,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 457,
+   "names": [
+    "VARIATION_CARLIST.dmsb"
+   ],
+   "bss_va": 119986048,
+   "row_size": 680,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 672,
+   "names": [
+    "VirtualPaddockStages.dmsb"
+   ],
+   "bss_va": 109527152,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 537,
+   "names": [
+    "VoucherCode.dmsb"
+   ],
+   "bss_va": 109527184,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 660,
+   "names": [
+    "VRShowroom.dmsb"
+   ],
+   "bss_va": 113594016,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    24,
+    32,
+    40,
+    56
+   ]
+  },
+  {
+   "tid": 657,
+   "names": [
+    "VRShowroomType.dmsb"
+   ],
+   "bss_va": 109527216,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 263,
+   "names": [
+    "WheelMaker.dmsb"
+   ],
+   "bss_va": 113585936,
+   "row_size": 48,
+   "str_offsets": [
+    8,
+    16,
+    32,
+    40
+   ]
+  },
+  {
+   "tid": 325,
+   "names": [
+    "WheelPriceCategory.dmsb"
+   ],
+   "bss_va": 113585968,
+   "row_size": 40,
+   "str_offsets": [
+    8,
+    24
+   ]
+  },
+  {
+   "tid": 234,
+   "names": [
+    "WIDE.dmsb"
+   ],
+   "bss_va": 109527248,
+   "row_size": 280,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 324,
+   "names": [
+    "WING.dmsb"
+   ],
+   "bss_va": 113586096,
+   "row_size": 48,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 384,
+   "names": [
+    "WINGANGLE.dmsb"
+   ],
+   "bss_va": 109527280,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 382,
+   "names": [
+    "WINGLET.dmsb"
+   ],
+   "bss_va": 109527312,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 298,
+   "names": [
+    "WMChampionship.dmsb"
+   ],
+   "bss_va": 109527344,
+   "row_size": 12,
+   "str_offsets": []
+  },
+  {
+   "tid": 297,
+   "names": [
+    "WMEventFolder.dmsb"
+   ],
+   "bss_va": 109527376,
+   "row_size": 16,
+   "str_offsets": []
+  },
+  {
+   "tid": 189,
+   "names": [
+    "WMLevels.dmsb"
+   ],
+   "bss_va": 109527408,
+   "row_size": 24,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 313,
+   "names": [
+    "WMLocations.dmsb"
+   ],
+   "bss_va": 120003168,
+   "row_size": 56,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 222,
+   "names": [
+    "WMRaceEvents.dmsb"
+   ],
+   "bss_va": 109527440,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 223,
+   "names": [
+    "WMRaceFolders.dmsb"
+   ],
+   "bss_va": 109527472,
+   "row_size": 16,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 224,
+   "names": [
+    "WMRaces.dmsb"
+   ],
+   "bss_va": 109527504,
+   "row_size": 20,
+   "str_offsets": []
+  },
+  {
+   "tid": 213,
+   "names": [
+    "WMRegions.dmsb"
+   ],
+   "bss_va": 120047984,
+   "row_size": 32,
+   "str_offsets": [
+    8,
+    16
+   ]
+  },
+  {
+   "tid": 246,
+   "names": [
+    "WMStagePosture.dmsb"
+   ],
+   "bss_va": 120046256,
+   "row_size": 56,
+   "str_offsets": []
+  },
+  {
+   "tid": 245,
+   "names": [
+    "WMStageTransition.dmsb"
+   ],
+   "bss_va": 109527536,
+   "row_size": 64,
+   "str_offsets": [
+    8,
+    16,
+    40,
+    48,
+    56
+   ]
+  },
+  {
+   "tid": 247,
+   "names": [
+    "WMSubRegion.dmsb"
+   ],
+   "bss_va": 120048016,
+   "row_size": 40,
+   "str_offsets": [
+    8
+   ]
+  },
+  {
+   "tid": 327,
+   "names": [
+    "UsedCarOwnerCarDescriptionMessages.dmsb",
+    "LegendCarOwnerCarDescriptionMessages.dmsb",
+    "BrandCentralOwnerCarDescriptionMessages.dmsb",
+    "HagertyCarDescriptionMessages.dmsb"
+   ],
+   "bss_va": 119987776,
+   "row_size": 72,
+   "str_offsets": [
+    8,
+    56,
+    64
+   ]
+  },
+  {
+   "tid": 554,
+   "names": [
+    "NormalWHEEL.dmsb",
+    "OverFenderWHEEL.dmsb",
+    "ExchangeWHEEL.dmsb"
+   ],
+   "bss_va": 113585840,
+   "row_size": 616,
+   "str_offsets": [
+    8,
+    432,
+    440
+   ]
+  },
+  {
+   "tid": 586,
+   "names": [
+    "AmericaBrand.dmsb",
+    "EuropeBrand.dmsb",
+    "AsiaBrand.dmsb"
+   ],
+   "bss_va": 120057696,
+   "row_size": 80,
+   "str_offsets": [
+    8,
+    16,
+    24,
+    72
+   ]
+  }
+ ]
+}
