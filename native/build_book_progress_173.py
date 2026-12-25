@@ -27,14 +27,20 @@ REPLACED = {  # regions that held original code or an older build (only the star
 SITES = [  # (offset, original bytes, kind, label)
     (430, "4883660800", "call", "stub_reset"),
     (793, "4101542404", "call", "stub_row"),
-    (2700, "b801000000c3", "jmp", "stub_text"),
     (0x275, "0f85d6000000", "jne", "stub_quest"),
     (0xe2d, "8d860cfeffff", "jmp", "stub_race"),
 ]
+RACE_START_VA = 0x3ac04d8 - 0x10000  # race_day_173.S
+RACE_RESULT_VA = 0x3ac0565 - 0x10000
 READ_ALL_VA = 86192173  # gt7_read_all, as read_save_sig's own calls are fixed up
 QUEST_STATUS_VA = 0x3a5d470 - 0x10000  # script GetQuestStatusByDataID's native lookup (exe RVA 0x3a5d470)
 SELL_HOOK = {"name": "gt4_sell_gate", "va": 0x2173a2 - 0x10000, "orig_hex": "e8c9608403", "op": "e8",
              "sym": "gt4_sell_gate"}
+
+TEXT_EXIT = (2700, bytes.fromhex("b801000000c3"))  # gt4_hook_rtext_get's "found" exit: a call to
+SOPHY_TEXT_VA = 0x3abfeb0 - 0x10000  # sophy_labels_173.S, which goes on to stub_text
+START_HOOK = {"name": "gt4_hook_on_race_start", "va": 0x385cbde - 0x10000, "orig_hex": "e83dc1feff", "op": "e8",
+              "sym": "gt4_hook_on_race_start"}
 
 RAW = [  # (offset, original, patched)
     (2600, bytes.fromhex("3c4375dd"), bytes.fromhex("3c439090")),
@@ -83,15 +89,24 @@ def main() -> int:
         cur = bytes(blob[off:off + len(orig)])
         assert cur in (orig, new), f"unexpected bytes at {off}: {cur.hex()}"
         blob[off:off + len(orig)] = new
+    off, orig = TEXT_EXIT
+    assert blob[off:off + 6] == orig or blob[off] in (0xe8, 0xe9), "unexpected bytes at the text exit"
+    blob[off:off + 6] = b"\xe8\0\0\0\0\x90"
     fixups = [f for f in j["section"]["fixups"]
-              if not any(start <= f[0] < limit for start, _, limit in REGIONS)]
+              if f[0] != off + 1 and not any(start <= f[0] < limit for start, _, limit in REGIONS)]
+    fixups.append([off + 1, off + 5, SOPHY_TEXT_VA])
+    assert syms["stub_text"] == 0x1010
     fixups.append([syms["read_all_rel"], syms["read_all_rel"] + 4, READ_ALL_VA])
     fixups.append([syms["sell_rel"], syms["sell_rel"] + 4, QUEST_STATUS_VA])
+    fixups.append([syms["race_result_rel"], syms["race_result_rel"] + 4, RACE_RESULT_VA])
+    fixups.append([syms["race_start_rel"], syms["race_start_rel"] + 4, RACE_START_VA])
     j["section"]["fixups"] = sorted(fixups)
     j["section"]["hex"] = blob.hex()
     j["section"]["symbols"]["gt4_book_stub_text"] = syms["stub_text"]
     j["section"]["symbols"]["gt4_sell_gate"] = syms["sell_gate"]
-    j["hooks"] = [h for h in j["hooks"] if h["name"] != SELL_HOOK["name"]] + [SELL_HOOK]
+    j["section"]["symbols"]["gt4_hook_on_race_start"] = syms["stub_start"]
+    ours = [SELL_HOOK, START_HOOK]
+    j["hooks"] = [h for h in j["hooks"] if h["name"] not in {o["name"] for o in ours}] + ours
     JSON.write_text(json.dumps(j, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
 

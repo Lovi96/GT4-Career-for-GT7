@@ -230,6 +230,7 @@ def cmd_install(args: argparse.Namespace) -> int:
     skip_chores = False  # the GT4 career has no chore books
     prize_seed = _choose_prize_seed(args, cfg, interactive)
     hide_prizes = _choose_hide_prizes(args, cfg, interactive)
+    no_tickets = _choose_no_tickets(args, cfg, interactive)
     used_seed = _choose_used_seed(args, cfg, interactive, prize_seed)
     used_day1 = used_seed is not None and _choose_used_day1(args, cfg, interactive)
     save_config(
@@ -244,6 +245,7 @@ def cmd_install(args: argparse.Namespace) -> int:
         prize_random=prize_seed is not None,
         prize_seed=prize_seed,
         hide_prizes=hide_prizes,
+        no_tickets=no_tickets,
     )
 
     _keep_console_running()  # no more questions from here on
@@ -272,6 +274,7 @@ def cmd_install(args: argparse.Namespace) -> int:
         used_day1=used_day1,
         prize_seed=prize_seed,
         hide_prizes=hide_prizes,
+        no_tickets=no_tickets,
     )
     dms_s = res["dms_stats"]
     gp_s = res["gp_stats"] or {}
@@ -298,7 +301,7 @@ def cmd_install(args: argparse.Namespace) -> int:
 
     # Step 5: Apply reversible EXE patches (GPB redirect + native in-game calendar & HUD hook)
     print("\n[4/4] Enabling the career in Gran Turismo 7.exe...")
-    patch_res = apply_exe_patch(paths.exe, paths.exe_bak)
+    patch_res = apply_exe_patch(paths.exe, paths.exe_bak, no_tickets=no_tickets)
     print(f"  Executable status: {patch_res}")
 
     print("\n" + "=" * 72)
@@ -433,7 +436,7 @@ def _choose_prize_seed(args: argparse.Namespace, cfg: dict, interactive: bool) -
         return (cfg.get("prize_seed") or _random_seed()) if prev_random else None
     print("Randomize the prize cars?")
     print("  Every Cafe book and licence pays a random car from the whole car list, in a random colour,")
-    print("  instead of its usual prize. No car is given twice.")
+    print("  instead of its usual prize. No car is given twice. Some come tuned, with a racing livery.")
     default = "y" if prev_random else "n"
     ans = input(f"Randomize prize cars? y/n [{default}]: ").strip().lower() or default
     print()
@@ -455,6 +458,21 @@ def _choose_hide_prizes(args: argparse.Namespace, cfg: dict, interactive: bool) 
     print("  You find out which car you won when the Cafe hands it over.")
     default = "y" if prev else "n"
     ans = input(f"Hide prize cars? y/n [{default}]: ").strip().lower() or default
+    print()
+    return ans.startswith("y")
+
+
+def _choose_no_tickets(args: argparse.Namespace, cfg: dict, interactive: bool) -> bool:
+    if args.roulette_tickets is not None:
+        return not args.roulette_tickets
+    prev = bool(cfg.get("no_tickets", True))
+    if not interactive:
+        return prev
+    print("Turn off roulette tickets?")
+    print("  The daily workout gives no ticket any more, and the Cafe's Extra Menus pay 10,000 Cr")
+    print("  instead of theirs. Tickets you already have stay in your garage.")
+    default = "y" if prev else "n"
+    ans = input(f"Turn off roulette tickets? y/n [{default}]: ").strip().lower() or default
     print()
     return ans.startswith("y")
 
@@ -532,6 +550,7 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
         used_day1=bool(cfg.get("used_random") and cfg.get("used_day1")),
         prize_seed=cfg.get("prize_seed") if cfg.get("prize_random") else None,
         hide_prizes=bool(cfg.get("hide_prizes")),
+        no_tickets=bool(cfg.get("no_tickets", True)),
     )
     print(
         f"Rebuilt gt4_dmsdata.gpb ({res['dms_size']:,} B), "
@@ -560,6 +579,11 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
         if artifact.exists():
             artifact.unlink()
             removed.append(artifact.name)
+    photos = paths.used_photos
+    for photo in photos:
+        photo.unlink()
+    if photos:
+        removed.append("gt4_used_*.jpg")
     if paths.weeks_dir.exists():
         shutil.rmtree(paths.weeks_dir)
         removed.append("gt4_weeks/")
@@ -679,6 +703,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Seed for --random-prizes (also used by --random-used; empty = random)")
     p_inst.add_argument("--hide-prizes", action=argparse.BooleanOptionalAction, default=None,
                         help="Keep prize cars out of race and book descriptions")
+    p_inst.add_argument("--roulette-tickets", action=argparse.BooleanOptionalAction, default=None,
+                        help="Keep GT7's roulette tickets, or --no-roulette-tickets to turn them off (default)")
     p_inst.add_argument("--random-used", action=argparse.BooleanOptionalAction, default=None,
                         help="Randomize the Used Car Dealer (weeks, mileage, condition, colours) and the Legend Cars (order, colours)")
     p_inst.add_argument("--used-seed", type=str, default=None,

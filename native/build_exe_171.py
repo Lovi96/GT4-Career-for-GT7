@@ -4,8 +4,11 @@
 The game functions the mod touches are the same in both versions, only at other addresses (compared
 instruction by instruction). So the 1.73 bytes (gt4_native_hook_173.json and patch_exe.EXTRA_PATCHES,
 built from the sources in this folder) are the source here too: every call, jump and RIP-relative
-access that leaves a patch is re-pointed with the table below. Two things differ in 1.71:
+access that leaves a patch is re-pointed with the table below. Four things differ in 1.71:
   - a widget's parent is at +0xa8 instead of +0xa0 (map_label_173.S);
+  - the car valuation's list keeps the shop in rbx instead of r12 and a counter at -0xa8 instead of -0xc0
+    (trade_in_list_173.S);
+  - a licence's reward row is in r12 instead of r14 where its car is paid (livery_prize_173.S);
   - CollectorsLevelReward rows are 0x30 bytes instead of 0x38 (the bytes behind the patch stay).
 
 Usage: build_exe_171.py <vanilla 1.71 exe>   (needs capstone)
@@ -47,6 +50,13 @@ SITES = {
     0x1722e54: 0x1886ea4,  # text widget SetKey
     0x3c32af8: 0x3a1a308, 0x3c32b77: 0x3a1a387,  # GetRaceEventType
     0x3a65180: 0x3834764,  # race book page
+    0x3e31e28: 0x3beb478,  # livery picture type
+    0x3ac0200: 0x38d4d90, 0x167e9c8: 0x17e52a8,  # used_livery_picture_173.S
+    0x3ac02b0: 0x38d4e40, 0x3a8fbdc: 0x385f122, 0x3a8ff4b: 0x385f4ef, 0x3ea912f: 0x3c60389,  # livery_prize_173.S
+    0x3ac03f0: 0x38d4f80, 0x3ac0950: 0x38d56bb, 0x3ac0ac5: 0x38d5830,  # trade_in_list_173.S
+    0x3ac04d8: 0x38d5068,  # race_day_173.S
+    0x3abfeb0: 0x38d4a40,  # sophy_labels_173.S
+    0x3e41dc3: 0x3bfb413, 0x2e43075: 0x1aba615,  # ai_turbo_173.S
 }
 TARGETS = {
     0x3ab3f40: 0x38c93e0, 0x3fd4bc0: 0x3d653a0, 0x3fd4bd0: 0x3d653b0, 0xb1fb10: 0xab33e0,
@@ -55,6 +65,12 @@ TARGETS = {
     0x2da66c0: 0x1741ad0, 0x2dcb9d0: 0x173f4f0, 0x2dcbb80: 0x173f6a0, 0x3c33f20: 0x3a1b690,
     0x3a5c450: 0x382ba50, 0x3a7e4c0: 0x384da90, 0x3e220: 0x3e150, 0x2b97860: 0x15050d0,
     0x2b99f80: 0x1507b60, 0x3a5c460: 0x382ba60, 0x3a31f90: 0x38016a0, 0x16c8d10: 0x182e930,
+    0x167e9cf: 0x17e52af, 0x2ab2180: 0x226d6c0, 0x3a48ed0: 0x3818470, 0x3ac1220: 0x38d5db0,
+    0x3a90d70: 0x38604b0, 0x3d4acb0: 0x3b10ff0, 0x252210: 0x201e20, 0x3c84220: 0x3a65350, 0x1158e0: 0x58ab0,
+    0x68ee0: 0x57bc0, 0x2ab3760: 0x226eca0, 0x2ab36b0: 0x226ebf0, 0x3fd49f0: 0x3d651d0,  # livery_prize_173.S
+    0x3848d20: 0x36ba030,  # reports a race start
+    0x209a190: 0x2374960,  # the frame function RyGT hooks for Sophy
+    0x2ab6940: 0x2271d30, 0x2aca610: 0x22854a0, 0x2acaa40: 0x22858b0,  # ai_turbo_173.S
 }
 STATE = (0x72abff0, 0x6ddfff0)  # 16 unused bytes at the end of the game's data
 # .gt4cc fixups: 1.73 .elf0 address -> 1.71 .elf0 address
@@ -68,11 +84,17 @@ FIXUPS = {
     0x3437506: 0x33174c6, 0x3a4e390: 0x381d920,  # rtext_get, get_riding_car_pp
     0x2d966c0: 0x1731ad0, 0x2db5820: 0x1729f10, 0x2db58e0: 0x1729fd0,  # player status, free credits
     0x3dbb2b0: 0x3b75390, 0x3a4d470: 0x381ca60,  # notify_race_result, quest status
+    0x3ab04d8: 0x38c5068, 0x3ab0565: 0x38c50f5,  # race_day_173.S
+    0x3aafeb0: 0x38c4a40,  # sophy_labels_173.S
 }
+NEW_HOOKS = {"gt4_sell_gate": 0x1c1c82, "gt4_hook_on_race_start": 0x36d1d3d}
 # where the data behind a patch's code starts
 DATA_START = {0x3ac0100: lambda b: len(b) - 80, 0x3dc4120: lambda b: b.index(b"/APP_DATA") - 4,
               0x3e41cc0: lambda b: b.index(b"MAP_PVN_COURSES")}
 ROW_STEP = (0x2c296f9, 0x2c2982d)
+LIST_SHOP = (bytes.fromhex("498b7c2450"), bytes.fromhex("488b7b5090"))
+LIST_COUNTER = (bytes.fromhex("488b8d40ffffff"), bytes.fromhex("488b8d58ffffff"))
+LICENCE_ROW = (bytes.fromhex("418b763c90"), bytes.fromhex("418b74243c"))
 WIDGET_PARENT = (bytes.fromhex("488bbfa0000000"), bytes.fromhex("488bbfa8000000"))
 
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
@@ -134,6 +156,12 @@ def main() -> int:
         if src == 0x3e41cc0:
             assert b.count(WIDGET_PARENT[0]) == 1
             b = b.replace(*WIDGET_PARENT)
+        if src == 0x3ac03f0:
+            assert b.count(LIST_SHOP[0]) == b.count(LIST_COUNTER[0]) == 1
+            b = b.replace(*LIST_SHOP).replace(*LIST_COUNTER)
+        if src == 0x3ac02b0:
+            assert b.count(LICENCE_ROW[0]) == 1
+            b = b.replace(*LICENCE_ROW)
         freed[dst] = b
         extras.append({"va": dst - ELF0, "orig_hex": cur.hex(), "new_hex": b.hex()})
     sec = dict(j73["section"])
@@ -142,9 +170,9 @@ def main() -> int:
     hooks = []
     for h in j73["hooks"]:
         h = dict(h)
-        if h["name"] == "gt4_sell_gate":
-            h["va"] = 0x1c1c82 - ELF0
-            h["orig_hex"] = d71[0x1c1c82:0x1c1c87].hex()
+        if h["name"] in NEW_HOOKS:
+            at = NEW_HOOKS[h["name"]]
+            h["va"], h["orig_hex"] = at - ELF0, d71[at:at + 5].hex()
         else:
             h["va"], h["orig_hex"] = old[h["name"]]["va"], old[h["name"]]["orig_hex"]
         raw = bytes.fromhex(h["orig_hex"])

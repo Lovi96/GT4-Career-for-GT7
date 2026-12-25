@@ -108,3 +108,11 @@ TRACKS: dict[int, tuple[str, int, int, str, int, str]] = {
     1317: ('r_snow_track_short', 5, 2577, 'GTCourse_lake_louise', 16, 'Lake Louise Short Track Reverse'),
     1309: ('snow_track_long', 3, 3694, 'GTCourse_lake_louise', 16, 'Lake Louise Long Track'),
     1318: ('r_snow_track_long', 6, 3694, 'GTCourse_lake_louise', 16, 'Lake Louise Long Track Reverse'),}
+
+# Layouts Gran Turismo Sophy knows (the course numbers of her training, from GT7's own PS5 data). RyGT's Sophy AI
+# folder makes her drive the AI cars there.
+SOPHY_TRACKS = frozenset({
+    10, 11, 16, 41, 51, 95, 116, 119, 152, 348, 349, 358, 361, 362, 363, 365, 376, 454, 462, 469, 470, 471, 841, 847,
+    854, 874, 896, 1007, 1024, 1163, 1240, 1247, 1248, 1264, 1269, 1327})
+# She knows these too, but GT7 never offers them with her, and newer RyGT versions keep her off them.
+SOPHY_UNOFFICIAL_TRACKS = frozenset({451, 601, 747, 837, 853, 898, 1034, 1069, 1328, 1339})

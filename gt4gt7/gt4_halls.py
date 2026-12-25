@@ -18,13 +18,14 @@ from typing import Callable
 
 from .dmsb import DmsbTable, load_dms_dir
 from .gt4_events import (
-    AI_GR4, AI_GRB, AI_GT3, AI_RALLY_ROAD, AI_SNOW_ROAD, AI_TYRE_SURFACE, AI_WET_EASY, AI_WRC, ALLOWED, ENDURANCE, EVENTS, MAX_LENGTH,
+    AI_GR4, AI_GRB, AI_GT3, AI_RALLY_ROAD, AI_SNOW_ROAD, AI_TYRE_SURFACE, AI_UPGRADES, AI_WET_EASY, AI_WRC, ALLOWED, ENDURANCE, EVENTS, MAX_LENGTH,
     GT4_CHAMP_BONUS, GT4_PAY, GT4_SPECIAL_PAY, GT4_TRACK_M, GT4_TRACKS_IN_GT7, LOGO_IDS,
     LATE_ONE_MAKES, ONE_MAKES, RETIRED_ONE_MAKES, ROLLING_START, ROLLING_START_LAYOUTS, SPECIALS, SUB, T_GR4, T_GRB_DIRT, T_GRB_TARMAC, T_GT3, T_ROAD_MID, T_SNOW_GRB, T_SNOW_ROAD, WET_DONOR, ai_tyre, wear,
 )
 from .gt4_champs import CHAMPIONSHIPS, ROUND_IDS
 from .gt4_luca import ENDING_LINE, LUCA
-from .gt4_tracks import TRACKS
+from .gt4_tracks import SOPHY_TRACKS, SOPHY_UNOFFICIAL_TRACKS, TRACKS
+from .liveries import AI_LIVERIES, FIXED_PRIZE_STYLES, PRIZE_STYLES, STYLE_BASE
 from .paint import paint_counts, random_paint
 from .tile_pictures import LOGOS, NO_LOGO, NO_PICTURE, PICTURES
 
@@ -48,7 +49,7 @@ TARGET_PP = {
     "supercar_festival": 680, "gt_world_championship": 850, "gt_all_stars": 850, "dream_car": 820,
     "like_the_wind": 850, "pd_cup": 650, "formula_gt": 950, "circuit_tour": 850, "premium_lounge": 620,
     "all_american": 720, "stars_stripes": 650, "hot_rod": 520, "muscle_car": 450, "pan_euro": 610,
-    "british_gt": 610, "british_lightweight": 470, "dtm": 660, "la_festa": 560, "euro_classic": 420,
+    "british_gt": 610, "british_lightweight": 470, "dtm": 790, "dtm_classic": 660, "la_festa": 560, "euro_classic": 420,
     "euro_hot_hatch": 430, "tous_france": 420, "1000_miles": 510, "schwarzwald_a": 470, "schwarzwald_b": 600,
     "japan_championship": 580, "all_japan_gt": 780, "70s_classics": 400, "80s_festival": 430,
     "90s_challenge": 520, "japanese_compact": 330,
@@ -167,6 +168,17 @@ def _randomize_prizes(books: list[dict], seed: str) -> None:
             b["prizes"] = [next(it) for _ in b["prizes"]]
 
 
+def prize_style(label: str) -> int:
+    """The number of the finished version (liveries.py) a prize car comes as, 0 = the plain car. Random prizes: the
+    plain car and each of its finished versions are equally likely."""
+    import random
+    if PRIZE_SEED is None:
+        return FIXED_PRIZE_STYLES.get(label, 0)
+    if not PRIZE_STYLES.get(label):
+        return 0
+    return random.Random(f"gt4-prize-livery:{PRIZE_SEED}:{label}").choice([0, *PRIZE_STYLES[label]])
+
+
 LICENCE_PRIZE_KEYS = tuple(f"license_{l}_{t}" for l in ("b", "a", "ib", "ia", "s") for t in ("completed", "all_gold")) \
     + tuple(f"master_license_{l}_all_gold" for l in ("b", "a", "ib", "ia", "s"))
 _RANDOM_LICENCE: dict[str, str] = {}
@@ -275,7 +287,10 @@ def plan() -> dict:
             r["late"] = True
         late.extend(rs)
         if e in LATE_ONE_MAKES:
-            by_key[e["folder"]]["races"].extend(rs)
+            in_folder = by_key[e["folder"]]["races"]
+            # a hall event's races follow the folder's own event, before the one-makes the folder hosts
+            at = len(in_folder) if e["hall"].endswith("One-Make") else sum(not r.get("late") for r in in_folder)
+            in_folder[at:at] = rs
         else:
             endurance.extend(rs)
         books.append(dict(key=e["key"], name=e["name"], hall=e["hall"], folder=e["folder"], races=rs, prizes=[e["prize"]],
@@ -318,7 +333,7 @@ def plan() -> dict:
         b["slot"] = i
         lics = sorted({r["lic"] for r in b["races"]})
         b["lics"] = (lics[0], lics[-1])
-    one_makes = {e["key"] for e in ONE_MAKES + LATE_ONE_MAKES}
+    one_makes = {e["key"] for e in ONE_MAKES + LATE_ONE_MAKES if e["hall"].endswith("One-Make")}
     books.sort(key=lambda b: (b["key"] != "sunday_cup", ("Special Conditions", "Endurance Hall").index(b["hall"]) + 1
                               if b["hall"] in ("Special Conditions", "Endurance Hall") else 0, b["lics"], b["key"] == ENDING_BOOK,
                               bool(b.get("championship")), b["key"] in one_makes, 0 if b["hall"] == "Special Conditions" else b["races"][0]["pp"],
@@ -887,6 +902,7 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
             # paint index; the fixed prizes keep -2, which one of GT7's own rewards uses too
             set_i(row, 0x1c, -2 if PRIZE_SEED is None else random_paint(PRIZE_SEED, f"book {b['key']} {k}", label))
             set_i(row, 0x38, 0)
+            set_i(row, 0x3c, prize_style(label))  # unused by the game, read by native/livery_prize_173.S
             strs[0x08] = f"MB{qid}_REWARD_{k}"
             _put_row(cr, row, strs, sorted_tab["CommonReward.dmsb"])
             rew_ids.append(rid)
@@ -1016,7 +1032,8 @@ def _no_esports(entries: list, seed: str) -> None:
             d["RivalID"] = 0
 
 
-def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: str = "") -> list:
+def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: str = "",
+                liveries: dict | None = None, upgrades: dict | None = None) -> list:
     out = []
     seen: dict[str, int] = {}
     for i in range(n):
@@ -1030,9 +1047,15 @@ def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: st
         cc["ColorVariation"] = _paint(seed, car, k)
         cc["RandomVariation"] = False
         ent["StyleID"] = 0
+        if k < len((liveries or {}).get(car, ())):  # the livery brings the car's tuning and paint too
+            style, number = liveries[car][k]
+            ent["StyleID"], ent["Number"] = STYLE_BASE + style, number
+            cc.update(ColorVariation=0, CustomDeckenNumber=number, UseCustomDecken=False)
         # templates carry vanilla's odds of a car showing up (10 = 1 in 10), 0 = always on the grid
         ent["SelectionProbability"] = 0
-        ent["TireFront"] = ent["TireRear"] = f"TIRE_CATEGORY_{tyre}"
+        ent["TireFront"] = ent["TireRear"] = f"TIRE_CATEGORY_{(upgrades or {}).get(car, tyre)}"
+        if car in (upgrades or {}):  # tells our patch to fit the turbo; the game ignores it without custom BoP
+            ent["CustomBoPPower"] = 200.0
         out.append(e)
     _no_esports(out, seed)
     # "Main Rival Cars" on the race screen = the first four different models in this list, so the
@@ -1208,7 +1231,8 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
     ep["EntryMax"] = grid
     ep["RacersMax"] = grid
     el = data["GTParameter::EntryListParameter"]
-    el["Entries"] = _entry_list(el["Entries"], race["ai"], grid - 1, race["ai_tyre"], race.get("seed", stem))
+    el["Entries"] = _entry_list(el["Entries"], race["ai"], grid - 1, race["ai_tyre"], race.get("seed", stem),
+                                AI_LIVERIES.get(race.get("event")), AI_UPGRADES.get(race.get("event")))
     mins = race["mins"]
     # 3 minutes: 6th (never further forward), 4: 8th, 5: 10th, 8: 12th, 12: 14th, longer: last.
     start = next((place for limit, place in ((3, 5), (4, 7)) if mins <= limit),
@@ -1294,6 +1318,44 @@ def _set_ai_difficulty(data: dict) -> None:
 
 
 # --------------------------------------------------------------------------- texts
+def _line_width(text: str) -> float:
+    """About how wide a line is in a common sans serif font, in average letters."""
+    return sum(0.45 if c in "ijlI.,:;'’!| " else 0.6 if c in "ftr()-\"" else 1.5 if c in "mwMW" else 1.25 if c.isupper() else 1
+               for c in text)
+
+
+# The speech box squeezes a line that is too long instead of wrapping it. This one is as long as a line may get.
+LUCA_LINE = _line_width("Engine in front, driven wheels at the back. The front tyres steer, the rear tyres push, and each has "
+                        "one job to do.")
+
+
+def luca_lines(text: str) -> str:
+    """Text in lines no wider than LUCA_LINE, two on a page as in GT7's own lines.
+
+    The first line ends after a sentence if it can, else after a comma or the like, else at a word near the middle."""
+    text = " ".join(text.split())
+
+    def cost(i: int) -> int:
+        words = text[:i]
+        if re.search(r"[.!?]['\")]?$", words) and not text[i + 1].islower():
+            kind = 0
+        elif words[-1] in ",;:":
+            kind = 1000
+        else:  # not "in // 1973"
+            kind = 1030 if len(words.split()[-1]) > 3 else 1070
+        return kind + abs(len(text) - 2 * i)
+
+    cuts = [m.start() for m in re.finditer(" ", text) if _line_width(text[:m.start()]) <= LUCA_LINE]
+    fitting = [i for i in cuts if _line_width(text[i + 1:]) <= LUCA_LINE]
+    best = min(fitting, key=cost, default=None)
+    if _line_width(text) <= LUCA_LINE * (0.85 if best and cost(best) < 1000 else 1):
+        return text
+    if best:
+        return f"{text[:best]}\r\n{text[best + 1:]}"
+    page = max((i for i in cuts if cost(i) < 1000), default=cuts[-1])  # three lines or more: go on on the next page
+    return f"{text[:page]}<p/>\r\n{luca_lines(text[page + 1:])}"
+
+
 def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
     """(page, key, value) overrides: race titles, book titles/descriptions, Luca's lines."""
     meta, raw = _vanilla(str(dms_dir))
@@ -1310,18 +1372,19 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
         tag = f"[{LIC_NAMES[rc['lic']]}] " if rc["lic"] else ""
         mm = _max_length(rc)
         rule = f"Only cars up to {mm:,} mm long. " if mm else ""
-        out.append(("EventDescription", tk, f"{tag}{rc['title']}{f' (max {mm:,} mm)' if mm else ''}"))
+        name = f"{tag}{rc['title']}{f' (max {mm:,} mm)' if mm else ''}"
+        out.append(("EventDescription", tk, _sophy_text(rc, name, " (Sophy)")))
         if rc.get("championship"):
             copy_text = "Win the championship for its Cafe book."
             if not HIDE_PRIZES:
-                copy_text += f" Prize car: {car_name(rc['prize'])}."
+                copy_text += f" Prize car: {prize_name(rc['prize'])}."
         else:
             copy_text = f"{rule}GT4: {rc['gt4']}."
             if not HIDE_PRIZES:
                 whole = "" if "clock" in rc and rc["clock"] else " for the whole series"
-                copy_text += f" Prize car{whole}: {car_name(rc['prize'])}."
-        out.append(("EventDescription", f"{code}_Copy", copy_text))
-        out.append(("EventDescription", f"{code}_EventTarget", _rule_text(rc)))
+                copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
+        out.append(("EventDescription", f"{code}_Copy", _sophy_text(rc, copy_text, f" {SOPHY_LINE}")))
+        out.append(("EventDescription", f"{code}_EventTarget", _sophy_text(rc, _rule_text(rc), " | Sophy AI")))
     meta, raw = _vanilla(str(dms_dir))
     other_keys: dict[int, list[str]] = {}
     for t, col in (("QuestMessages.dmsb", 0x38), ("GTCafeMenuMessages.dmsb", 0x40)):
@@ -1334,7 +1397,7 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
         n = len(b["races"])
         out.append(("", f"QuestDetail_MB{qid}_Title_", book_title(b)))
         out.append(("", f"CollectionName_MB{qid}_Simple_", book_title(b)))
-        prizes = ", ".join(car_name(c) for c in b["prizes"])
+        prizes = ", ".join(prize_name(c) for c in b["prizes"])
         many = len(b["prizes"]) > 1
         shown = ("mystery prize cars" if many else "a mystery prize car") if HIDE_PRIZES else prizes
         if b.get("bonus"):
@@ -1372,7 +1435,24 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
                     f"You won {'every race of ' if n > 1 else ''}{b['name']}. That is the whole {'series' if n > 1 else 'race'} "
                     f"done, and {won} "
                     f"{'are' if many else 'is'} yours. Well driven."))
+    for i, (page, key, text) in enumerate(out):
+        if key.startswith("Buddy_"):
+            tag, line = re.match(r"(<qprop [^>]*>)?(.*)", text, re.S).groups()
+            out[i] = (page, key, (tag or "") + luca_lines(line.replace("!.", "!")))
     return out
+
+
+SOPHY_LINE = "Gran Turismo Sophy drives the AI cars in this race."
+
+
+def _sophy_text(rc: dict, text: str, extra: str) -> str:
+    """A race's text, plus a second version with `extra` that the game shows while RyGT lets Gran Turismo Sophy drive
+    on this layout (checked in the game, see native/sophy_labels_173.S)."""
+    if rc["code"] in SOPHY_TRACKS:
+        return f"\x02{text}\0{text}{extra}"
+    if rc["code"] in SOPHY_UNOFFICIAL_TRACKS:
+        return f"\x03{text}\0{text}{extra}"
+    return text
 
 
 def _max_length(rc: dict) -> int:
@@ -1422,6 +1502,10 @@ def _car_names() -> dict[str, str]:
 
 def car_name(label: str) -> str:
     return _car_names().get(label, label)
+
+
+def prize_name(label: str) -> str:
+    return car_name(label) + (" (racing livery)" if prize_style(label) else "")
 
 
 def book_progress_table(dms_dir: Path) -> tuple[dict[str, int], dict[int, str]]:

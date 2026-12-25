@@ -1,7 +1,8 @@
 """Luca's Cafe lines for the GT4 career books: (Learn More on the book's page, when you start it).
 
 Learn More is a bit of background on the event. Never name a prize car in here: the "hide prize
-cars" option doesn't change these lines.
+cars" option doesn't change these lines. Two lines of about 115 characters fit in the speech box:
+gt4_halls.luca_lines breaks them, best after a sentence.
 """
 
 LUCA: dict[str, tuple[str, str]] = {
@@ -135,6 +136,10 @@ LUCA: dict[str, tuple[str, str]] = {
         "afford big engines, so they built lighter cars. It turned out to be the better idea.",
         "Low weight means everything happens fast. Stay sharp and keep the momentum going."),
     "dtm": (
+        "A modern touring car has kept little from the road except the badge and the headlights. In 2019 the DTM even "
+        "went to Fuji to race the Super GT cars. Almost the same rules, not one language in common, and a fine weekend.",
+        "The leaders here are a class of their own. Stay with them, look after your tyres, and wait for a mistake."),
+    "dtm_classic": (
         "The DTM took the saloon cars you could see in any German street and made them fight door to door. Fans chose "
         "a brand and stayed loyal for life. A clean car at the finish meant you hadn't tried.",
         "Touring car racing is close and physical. Hold your line and don't be afraid to fight."),
@@ -244,9 +249,8 @@ LUCA: dict[str, tuple[str, str]] = {
         "was and how much its engines loved to rev, and race tracks have been full of them ever since.",
         "Carry speed through the corners. In a Civic, momentum is worth more than power."),
     "club_re": (
-        "There are no pistons here, just a rounded triangle spinning in a chamber. Many companies tried the rotary "
-        "and gave up. Mazda kept going, and in 1991 it won Le Mans with one. RE stands for Rotary Engine, and for "
-        "being stubborn.",
+        "There are no pistons here, just a rounded triangle spinning in a chamber. Many companies gave up on it. "
+        "Mazda kept going, and in 1991 it won Le Mans with one. RE stands for Rotary Engine, and for being stubborn.",
         "A rotary loves the top of the rev range. Keep it spinning and enjoy the sound."),
     "nra_roadster": (
         "In Japan you can drive your Roadster to the circuit, race it and drive it home again. That was the idea of "
@@ -291,18 +295,16 @@ LUCA: dict[str, tuple[str, str]] = {
         "went back for it, and each time the neighbours answered. It's a wonderful way to develop a hatchback.",
         "Turn in early and be patient with the throttle. A Mégane rewards a clean exit."),
     "alpine_cup": (
-        "Jean Rédélé sold Renaults in Dieppe and liked to race them over the Alps, so that's what he called his own "
-        "cars. In 1973 the little A110 won the very first world rally championship for makers. Not bad for a car from "
-        "a small garage.",
+        "Jean Rédélé sold Renaults in Dieppe and liked to race them over the Alps, hence the name. In 1973 the little"
+        " A110 won the first world rally championship for makers. Not bad for a car from a small garage.",
         "Both cars are tiny and light. Brake late, turn in sharp and let the car dance."),
     "club_m": (
         "The M stands for Motorsport, and the first M3 was built because BMW needed a road car to race in touring "
         "cars. It's had several different engines since then, but the job hasn't changed.",
         "Precision wins here. Hit your marks every lap and save something for the Ring."),
     "silver_arrow": (
-        "The story goes that in 1934 a Mercedes was one kilo too heavy for its race, so the team scraped off the "
-        "white paint overnight. Bare metal shone through, and the Silver Arrows were born. Historians doubt it. I "
-        "prefer the story.",
+        "They say a Mercedes was one kilo too heavy for its race in 1934, so the team scraped off the white paint. "
+        "Bare metal shone through, and the Silver Arrows were born. Historians doubt it. I prefer the story.",
         "Big engines and rear-wheel drive. Brake early, then squeeze the throttle instead of stamping on it."),
     "tourist_trophy": (
         "The TT takes its name from the Tourist Trophy on the Isle of Man, one of the oldest races in the world. "
@@ -330,9 +332,9 @@ LUCA: dict[str, tuple[str, str]] = {
         "Ferrari.",
         "A Cobra will bite if you rush it. Be gentle with the throttle and it is magic."),
     "ferrari_vs_lamborghini": (
-        "They say Ferruccio Lamborghini, who made tractors, complained to Enzo Ferrari about his clutch and was told "
-        "to stick to tractors. So he built a sports car instead. The factories are half an hour apart, and it's still "
-        "not forgotten.",
+        "They say Ferruccio Lamborghini, a tractor maker, complained to Enzo Ferrari and was told to stick to "
+        "tractors. So he built a sports car instead. The factories are half an hour apart, and it's still not "
+        "forgotten.",
         "This rivalry is older than most of the drivers out there. Respect the power, and finish it on the "
         "Nordschleife."),
     "gta_cup": (

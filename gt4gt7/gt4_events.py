@@ -108,7 +108,7 @@ GT4_PAY: dict[str, tuple[int, ...]] = {
     "premium_lounge": _T12K,
     "all_american": _T10K, "stars_stripes": _T10K, "hot_rod": _T3000, "muscle_car": _T3000,
     "pan_euro": _T12K, "british_gt": _T12K, "british_lightweight": _T3000,
-    "dtm": _T15K, "la_festa": _T5000, "euro_classic": _T10K, "euro_hot_hatch": _T12K,
+    "dtm": _T15K, "dtm_classic": _T15K, "la_festa": _T5000, "euro_classic": _T10K, "euro_hot_hatch": _T12K,
     "tous_france": _T10K, "1000_miles": (150000, 75000, 20000, 10000, 5000, 2000),
     "schwarzwald_a": _T5000C, "schwarzwald_b": _T10K,
     "japan_championship": _T7500, "all_japan_gt": _T15K, "70s_classics": _T2000,
@@ -120,7 +120,8 @@ GT4_PAY: dict[str, tuple[int, ...]] = {
 GT4_CHAMP_BONUS: dict[str, int] = {
     "tuning_gp": 20000, "world_classics": 50000, "world_compact": 30000, "gt_world_championship": 250000,
     "gt_all_stars": 100000, "dream_car": 200000, "pd_cup": 200000, "formula_gt": 3000000,
-    "all_american": 35000, "pan_euro": 45000, "british_gt": 45000, "dtm": 75000, "euro_classic": 30000,
+    "all_american": 35000, "pan_euro": 45000, "british_gt": 45000, "dtm": 75000, "dtm_classic": 75000,
+    "euro_classic": 30000,
     "euro_hot_hatch": 45000, "tous_france": 35000, "1000_miles": 300000,
     "japan_championship": 35000, "all_japan_gt": 100000, "japanese_compact": 15000,
     # one-makes
@@ -180,7 +181,7 @@ AI_TYRES = {
     **dict.fromkeys(("tous_france", "hot_rod", "euro_classic", "1000_miles"), "SPORTS_HARD"),
     **dict.fromkeys(("supercar_festival", "la_festa", "british_lightweight"), "SPORTS_SOFT"),
     **dict.fromkeys(("tuning_gp", "gt_world_championship", "gt_all_stars", "dream_car", "like_the_wind", "all_american",
-                     "dtm", "all_japan_gt", "clio_trophy"), "RACING_MEDIUM"),
+                     "dtm", "dtm_classic", "all_japan_gt", "clio_trophy"), "RACING_MEDIUM"),
     **dict.fromkeys(("formula_gt", "circuit_tour"), "RACING_SOFT"),
 }
 # GT7 has standing water and wet tyres, GT4 had neither: racing slicks would be undrivable
@@ -208,6 +209,15 @@ def wear(event, km):
         return float(round(300 / (0.7 * km))), 2.0  # racing mediums last about 300 km at 1x
     return WEAR.get(event, (1.0, 1.0))
 
+
+# AI cars that race with GT7's own upgrades: the biggest turbo it sells for the car (fitted by native/ai_turbo_173.S)
+# and these tyres instead of the event's. The GT3 cars of the DTM reach about 775 to 815 PP with them (estimated), a
+# few percent slower than its 850 PP touring and GT500 cars.
+AI_UPGRADES: dict[str, dict[str, str]] = {
+    "dtm": dict.fromkeys(("r8_lms_evo_19", "mercedes_amg_gt3_evo_19", "mercedes_amg_gt_gt3_16",
+                          "m6_gt3_walkenhorst_16", "_911_gt3_r_22", "huracan_gt3_15", "r8_lms_15",
+                          "m6_gt3_m_power_16", "m3_gt2_11"), "RACING_SOFT"),
+}
 
 # GT4's Le Mans field: every one of its cars that GT7 has, plus the CLK-LM for GT4's CLK-GTR and the user's picks
 # (962 C, Ford GT LM). The first five fill the grid's remaining places.
@@ -328,9 +338,9 @@ EVENTS: list[dict] = [
        note="GT4's 1886 Daimler has no GT7 match; the 1929 Mercedes S Barker Tourer (Daimler-Benz) is the oldest car in GT7.",
        races=[R("Fuji 80s/90s", False, 2), R("El Capitan", True, 2, on=GOODWOOD), R("Nordschleife", False, 1),
               R("Cote d'Azur", False, 2, on=MONZA_OLD), R("Laguna Seca", False, 2)],
-       ai=["giulia_sprint_gt_67", "_2000_gt_67", "corvette_coupe_63", "e_type_coupe_62", "dino_246gt_69",
+       ai=["giulia_sprint_gt_67", "_2000_gt_67", "corvette_coupe_63", "e_type_coupe_62", "mangsta_69",
            "fairlady_z432_69", "camaro_z28_302_69", "mustang_boss_429_69", "_356_a_1500_gs_carrera_gt_ss_56",
-           "db5_64", "gt350_65", "alpine_a110_1600s_68", "_300sl_coupe_54", "corvette_c1_58", "s800_66"],
+           "db5_64", "gt350_65", "kpgc10_skyline_gtr_70", "_300sl_coupe_54", "corvette_c1_58", "s800_66"],
        reg=dict(Year=[-1, 1970])),
     ev("world_compact", "World Compact Car Race", "Professional Hall", "sunday_cup_classic", 3, T_ROAD_LOW, 105, 6,
        20000, "civic_r_97_rm", gt4_prize="Honda S800 RSC Race Car '68",
@@ -475,11 +485,12 @@ EVENTS: list[dict] = [
        "clk_lm_98", gt4_prize="Mercedes CLK-GTR Race Car '98",
        races=[R("Opera Paris", False, 6, on=RED_BULL), R("Midfield Raceway", False, 6, on=BRANDS_INDY), R("High Speed Ring", True, 5),
               R("Nordschleife", False, 1), R("Fuji 2005", False, 5)],
-       # twelve models for fifteen places: the RS 5, the 155 and the 911 come twice (the user's pick)
-       ai=["rs_5_dtm_19", "_155_v6ti_dtm_93", "r8_lms_evo_19", "r8_lms_15", "mercedes_amg_gt3_evo_19",
-           "mercedes_amg_gt_gt3_16", "m6_gt3_walkenhorst_16", "m6_gt3_m_power_16", "_911_gt3_r_22", "m4_gt4m_xx",
-           "m3_gt2_11", "tt_cup_16", "rs_5_dtm_19", "_155_v6ti_dtm_93", "_911_gt3_r_22"],
-       reg=dict(AllowedCars="TOURING")),
+       # the DTM's own car and the Super GT cars that raced against it in 2019, with the GT3 cars it runs today, upgraded (AI_UPGRADES);
+       # the old ones have dtm_classic (the user's split)
+       ai=["rs_5_dtm_19", "motul_autech_gtr_16", "raybrig_nsx_concept_gt_16", "au_toms_rc_f_16", "r8_lms_evo_19",
+           "mercedes_amg_gt3_evo_19", "mercedes_amg_gt_gt3_16", "m6_gt3_walkenhorst_16", "_911_gt3_r_22",
+           "huracan_gt3_15", "r8_lms_15", "m6_gt3_m_power_16", "m3_gt2_11", "rs_5_dtm_19", "rs_5_dtm_19"],
+       reg=dict(AllowedCars="DTM")),
     ev("la_festa", "La Festa Italiano", "European Hall", "la_festa_cavallino", 3, T_ROAD_MID, 135, 6, 35000,
        "_155_v6ti_dtm_93", gt4_prize="Alfa Romeo 155 2.5 V6 TI '93",
        races=[R("Autumn Ring", True, 2), R("Cote d'Azur", False, 2, on=MONZA), R("Infineon (sports)", False, 2, on=SARDEGNA_A)],
@@ -494,8 +505,8 @@ EVENTS: list[dict] = [
        races=[R("Nordschleife", False, 1), R("Fuji 80s/90s", False, 2), R("Opera Paris", True, 2, on=SPA),
               R("Suzuka", False, 1), R("Deep Forest", True, 2)],
        ai=["volkswagen_1200_66", "_500_f_68", "morris_mini_cooper_s_970_65", "ds_21_pallas_70",
-           "giulia_sprint_gt_67", "alpine_a110_1600s_68", "_356_a_1500_gs_carrera_56", "mangsta_69",
-           "e_type_coupe_62", "db5_64", "_300sl_coupe_54", "dino_246gt_69", "_250_gt_berlinetta_swb_61",
+           "giulia_sprint_gt_67", "r8_gordini_rally_66", "_356_a_1500_gs_carrera_56", "mangsta_69",
+           "e_type_coupe_62", "db5_64", "_300sl_coupe_54", "_500_modial_pf_coupe_54", "_250_gt_berlinetta_swb_61",
            "miura_p400_proto_67", "_356_a_1500_gs_carrera_gt_ss_56"],
        reg=dict(Countries=EURO, Year=[-1, 1970])),
     ev("euro_hot_hatch", "Euro Hot Hatch League", "European Hall", "world_rally2", 3, T_ROAD_LOW, 115, 6, 25000,
@@ -519,8 +530,8 @@ EVENTS: list[dict] = [
        races=[R("Nordschleife", False, 25), R("Opera Paris", False, 95, on=MONZA_OLD), R("Cote d'Azur", False, 99, on=SARDEGNA_A),
               R("Sarthe II", False, 35)],
        ai=["_500_modial_pf_coupe_54", "_356_a_1500_gs_carrera_gt_ss_56", "_300sl_coupe_54", "e_type_coupe_62",
-           "db5_64", "_250_gt_berlinetta_swb_61", "dino_246gt_69", "corvette_coupe_63", "_2000_gt_67",
-           "alpine_a110_1600s_68", "abarth_1500_biposto_bertone_52", "giulia_sprint_gt_67", "_500_f_68", "s800_66",
+           "db5_64", "_250_gt_berlinetta_swb_61", "fairlady_z432_69", "corvette_coupe_63", "_2000_gt_67",
+           "kpgc10_skyline_gtr_70", "abarth_1500_biposto_bertone_52", "giulia_sprint_gt_67", "_500_f_68", "s800_66",
            "sports_800_65"],
        reg=dict(Year=[-1, 1970], CarTypes=["ROAD_CAR"])),
     ev("schwarzwald_a", "Schwarzwald Liga A", "European Hall", "schwarzwald", 2, T_ROAD_MID, 125, 6, 25000,
@@ -568,7 +579,7 @@ EVENTS: list[dict] = [
            "rx500_70"],
        reg=dict(Countries=["jp"], Year=[1970, 1979], CarTypes=["ROAD_CAR"])),
     ev("80s_festival", "Japanese 80's Festival", "Japanese Hall", "evolution_meeting", 2, T_ROAD_LOW, 115, 6,
-       20000, "gto_tt_91", gt4_prize="Mitsubishi HSR-II Concept '89",
+       20000, "levin_gt_tuned_xx", gt4_prize="Mitsubishi HSR-II Concept '89",
        races=[R("El Capitan", False, 3, on=SUGO), R("Clubman Stage Route 5", True, 5), R("Tsukuba", False, 5),
               R("Apricot Hill", True, 3), R("Suzuka", False, 2)],
        ai=["trueno_gt_apex_83", "levin_gt_apex_83", "civic_si_extra_87", "s13_silvia_qs_88", "roadster_89",
@@ -625,7 +636,7 @@ def sp(key, name, logo, surface, fwd, rev, prizes, gt4_prizes, metres, p1s=(8000
 
 SPECIALS: list[dict] = [
     sp("umbria", "Citta di Aria (Umbria Rally)", "world_rally", "tarmac", 843, 838,
-       ["delta_hf_integrale_evo_91", "delta_hf_integrale_wrc_92", "corvette_cx_25"],
+       ["delta_hf_integrale_evo_91", "delta_hf_integrale_wrc_92", "nissan_vision_gt_14_tms2015"],
        ["Cadillac CIEN Concept", "Lancia Delta HF Integrale Rally Car '92", "Lancia Delta S4 Rally Car '85"], metres=3400),
     sp("capri", "Costa di Amalfi (Capri Rally)", "world_rally", "tarmac", 841, 839,
        ["toyota_86_gtbm_xx", "wrx_gtbm_xx", "focus_st_gtbm_xx"],
@@ -640,7 +651,7 @@ SPECIALS: list[dict] = [
        ["sierra_cosworth_rs500_87", "lancer_evo_final_gtbm_xx", "quattro_s1_pikespeak_87"],
        ["Ford RS200 '84", "Mitsubishi CZ-3 Tarmac Rally Car", "Mitsubishi Starion 4WD Rally Car '84"], metres=3540),
     sp("swiss_alps", "Swiss Alps Rally", "gtcup_dirt", "dirt", 453, 599,
-       ["s13_silvia_qs_88", "celica_wrc_95", "lancer_evo_final_gtbm_road_xx"],
+       ["s13_silvia_qs_88", "celica_wrc_95", "_911_sc_rally_xx"],
        ["Mitsubishi CZ-3 Tarmac '02", "Toyota Celica GT-Four Rally Car (ST205) '95", "Nissan Silvia 240RS Rally Car '85"], metres=3310),
     sp("tahiti", "Tahiti Maze Rally", "gtcup_dirt", "dirt", 372, 600,
        ["clio_sport_v6_00", "mustang_gt_premium_gtbm_xx", "mitsubishi_vision_gt_14"],
@@ -702,11 +713,13 @@ ALLOWED: dict[str, list[str]] = {
                 "x2019_comp_19_25anv"],
     "BRIT_LIGHT": ["caterham_seven_sl_r500_12", "mono_16", "sr3_sl_13", "morris_mini_cooper_s_970_65",
                    "db3s_53", "d_type_54", "xj13_66"],
-    # cars that raced in the DTM, the BMWs and GT3s close to one that did, the TT Cup (it ran at DTM weekends) and
-    # the prize car, GT4's own (the user's pick)
-    "TOURING": ["_190e_evo2_91", "_155_v6ti_dtm_93", "sierra_cosworth_rs500_87", "rs_5_dtm_19", "r8_lms_evo_19",
-                "r8_lms_15", "mercedes_amg_gt3_evo_19", "mercedes_amg_gt_gt3_16", "m6_gt3_walkenhorst_16",
-                "m6_gt3_m_power_16", "_911_gt3_r_22", "m4_gt4m_xx", "m3_gt2_11", "tt_cup_16", "clk_lm_98"],
+    # cars that raced in or with the DTM since 2000, the BMWs and GT3s close to one that did, the TT Cup (it ran at DTM
+    # weekends) and the prize car, GT4's own (the user's pick)
+    "DTM": ["rs_5_dtm_19", "r8_lms_evo_19", "r8_lms_15", "mercedes_amg_gt3_evo_19", "mercedes_amg_gt_gt3_16",
+            "m6_gt3_walkenhorst_16", "m6_gt3_m_power_16", "_911_gt3_r_22", "huracan_gt3_15", "_296_gt3_23",
+            "m4_gt4m_xx", "m3_gt2_11", "tt_cup_16", "clk_lm_98", "motul_autech_gtr_16", "raybrig_nsx_concept_gt_16",
+            "au_toms_rc_f_16"],
+    "DTM_CLASSIC": ["_190e_evo2_91", "_155_v6ti_dtm_93", "sierra_cosworth_rs500_87", "m3_sport_evo_89"],
     "HOT_HATCH": ["golf_1_gti_83", "golf_gti_14", "polo_gti_14", "_205_gti_88", "_208_gti_ps_14",
                   "clio_rs_220_edc_trophy_15", "clio_rs_220_edc_trophy_16", "megane_renaultsport_11", "ds3_racing_11",
                   "mini_cooper_s_06", "morris_mini_cooper_s_970_65", "abarth_500_09", "mito_14_t_sport_09",
@@ -769,7 +782,7 @@ ENTRY_EXTRA: dict[str, list[str]] = {
     ],
     "nra_roadster": ["msr_roadster_12r_25"],
     "red_r_emblem": [
-        "gtr_17_sc", "gtr_nismo_gt3_13", "gtr_nismo_gt3_18", "gtr_nismo_gtbm_xx", "gtr_lm_nismo_15",
+        "gtr_17_sc", "gtr_nismo_gt3_13", "gtr_nismo_gt3_18", "gtr_nismo_gtbm_xx", "gtr_gt4m_xx", "gtr_lm_nismo_15",
         "motul_autech_gtr_16", "kpgc10_skyline_gtr_race_xx", "skyline_super_sillette_84",
     ],
     "silvia_sisters": ["s15_silvia_specr_tc_xx"],
@@ -854,7 +867,7 @@ ONE_MAKES: list[dict] = [
         R("El Capitan", False, 2), R("Tsukuba", False, 3)],
        ["rx8_spirit_r_12"]),
     om("red_r_emblem", "Race of the Red \"R\" Emblem", "Nissan", "japan_championship", 4, T_ROAD_MID, 150, 12,
-       _T12K, "gtr_gt4m_xx", "NISMO GT-R LM Road Going Version '95",
+       _T12K, "kpgc10_skyline_gtr_race_xx", "NISMO GT-R LM Road Going Version '95",
        [R("Twin Ring Motegi Road", False, 10), R("Trial Mountain", True, 6), R("Fuji 80s/90s", False, 4),
         R("New York", True, 6, on=PANORAMA), R("Suzuka", False, 6)],
        ["kpgc10_skyline_gtr_70", "kpgc110_skyline_gtr_73", "r31_skyline_gtsr_87", "r32_gtr_v2_94",
@@ -968,7 +981,7 @@ ONE_MAKES: list[dict] = [
 ]
 
 
-# One-makes added after the endurance races. They come last of all, so every other race and book keeps its event row,
+# One-makes (and one hall event) added after the endurance races. They come last of all, so every other race and book keeps its event row,
 # Cafe quest and random prize. GT4's SL Challenge is left out: GT7's only SL is the 300 SL.
 LATE_ONE_MAKES: list[dict] = [
     om("gta_cup", "GTA Cup", "Alfa Romeo", "la_festa", 0, T_ROAD_LOW, 105, 3, _T2000C,
@@ -994,6 +1007,15 @@ LATE_ONE_MAKES: list[dict] = [
        [R("Opera Paris", True, 1, on=BROAD_BEAN), R("Cote d'Azur", False, 1, on=GOODWOOD), R("Autumn Ring Mini", False, 2),
         R("Deep Forest", True, 1), R("Tsukuba", False, 2)],
        ["_2cv_6_c_86"], prize_allowed=False),
+    # not a one-make: the older half of the DTM event, split off later (the user's ask), so it goes here as well
+    ev("dtm_classic", "DTM Classic", "European Hall", "gtcup_gt4", 4, T_GR4, 145, 10, 70000,
+       "_190e_evo2_91", gt4_prize="none; GT4 gave the Mercedes 190E 2.5-16 Evo II DTM '92 in Schwarzwald League B",
+       folder="dtm",
+       races=[R("Opera Paris", False, 6, on=RED_BULL), R("Midfield Raceway", False, 6, on=BRANDS_INDY),
+              R("High Speed Ring", True, 5), R("Nordschleife", False, 1), R("Fuji 2005", False, 5)],
+       ai=["_155_v6ti_dtm_93", "_190e_evo2_91", "sierra_cosworth_rs500_87", "m3_sport_evo_89"] * 3
+          + ["_155_v6ti_dtm_93", "_190e_evo2_91", "m3_sport_evo_89"],  # each in its own colours (liveries.AI_LIVERIES)
+       reg=dict(AllowedCars="DTM_CLASSIC")),
 ]
 
 

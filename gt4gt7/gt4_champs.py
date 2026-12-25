@@ -69,7 +69,7 @@ CHAMPIONSHIPS: list[dict] = [
        "crests. It's a little like watching a bear on a bicycle. A very fast bear.",
        "Heavy cars and downhill braking zones. Slow down early and use the torque on the way up."),
     ch("asia_oceania", "Asia-Oceania Championship", "japan_championship", 2, C_ROAD, 130, _T7500, 35000,
-       "mines_r34_n1_base_06", "SPORTS_MEDIUM",
+       "supra_rz_lm_road_xx", "SPORTS_MEDIUM",
        [(1001347, 16, 5, 991), (1001346, 471, 11, 1716), (1001348, PANORAMA, 4, 1035)],
        dict(Countries=["jp", "kr", "cn"], CarTypes=ROAD),
        ["civic_r_lim_20", "fairlady_z_st_08", "gr_86_rz_21", "impreza_22b_98", "mr2_gts_97", "nsx_r_02", "r33_gtr_v_97",
@@ -88,7 +88,7 @@ CHAMPIONSHIPS: list[dict] = [
        "Italy, England, Belgium. Three countries that can't agree on lunch, but all agree that a racing "
        "driver should have a proper circuit. I follow this one mostly for the food.",
        "Monza wants power and Brands Hatch wants courage. Collect points at the tracks that don't suit you."),
-    ch("pan_american", "Pan-American Championship", "all_american", 3, C_ROAD, 140, _T10K, 35000, "cobra_67",
+    ch("pan_american", "Pan-American Championship", "all_american", 3, C_ROAD, 140, _T10K, 35000, "mustang_gt_race_xx",
        "SPORTS_MEDIUM",
        [(1001349, 356, 8, 979), (1001350, 1240, 5, 1553), (1001351, INTERLAGOS, 6, 1032)],
        dict(Countries=["us"], CarTypes=ROAD),

@@ -90,8 +90,15 @@ class RygtPaths:
         return self.app_data_dir / "gt4_mystery_car.png"
 
     @property
+    def used_photos(self) -> list[Path]:
+        """The installed photos of the used dealer's cars with a racing livery (native/used_livery_picture_173.S)."""
+        return sorted(self.app_data_dir.glob("gt4_used_*.jpg"))
+
+    @property
     def save_bin(self) -> Path:
-        return self.root / "user" / "savedata" / self.title_id / "_sd" / "gt7offline" / ("gt7s173.bin" if self.is_173 else "gt7save.bin")
+        folder = self.root / "user" / "savedata" / self.title_id / "_sd" / "gt7offline"
+        old = folder / "gt7s173.bin"  # RyGT's name for the 1.73 save before 2026-12-23
+        return old if old.exists() and not (folder / "gt7save.bin").exists() else folder / "gt7save.bin"
 
     @property
     def native_calendar_bin(self) -> Path:
@@ -154,7 +161,10 @@ def validate_rygt_dir(path: str | Path) -> tuple[bool, str]:
         return (
             False,
             f"'{SHOP_FILENAME}' was not found under {paths.shop_dir}.\n"
-            "Make sure you have completed RyGT's initial game setup and launched GT7 at least once.",
+            "  GT7 creates this file itself, once it runs with RyGT's Offline mode profile:\n"
+            "  1. Set GT7 up in RyGTLauncher with the Offline mode profile and press Play.\n"
+            "  2. Close the game once it has started.\n"
+            "  3. Come back here and enter your RyGT folder again.",
         )
     return True, "ok"
 
@@ -182,6 +192,7 @@ def save_config(
     prize_random: bool | None = None,
     prize_seed: str | None = None,
     hide_prizes: bool | None = None,
+    no_tickets: bool | None = None,
     config_path: Path = CONFIG_PATH,
 ) -> Path:
     cfg = load_config(config_path)
@@ -204,6 +215,8 @@ def save_config(
         cfg["prize_seed"] = prize_seed if prize_random else None
     if hide_prizes is not None:
         cfg["hide_prizes"] = hide_prizes
+    if no_tickets is not None:
+        cfg["no_tickets"] = no_tickets
     config_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return config_path
 

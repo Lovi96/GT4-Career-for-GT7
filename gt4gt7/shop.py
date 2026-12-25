@@ -22,17 +22,22 @@ Calendar architecture (GT4 100-week / 700-day cycle):
     set to 10,000 meters (10.0 km), so 85% of the price when new, and is_hot=True.
   - Milestone Special Drop Weeks (Weeks 10, 25, 50, 75, 99, 100): 2 verified homologation / collector
     icons with is_new=True and is_hot=True.
+  - Rare finished cars (liveries.RARE_USED_CARS): in half of the weeks one of them takes a leaving car's place.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 import json
 from pathlib import Path
 import random
 import re
 
 from .gt4_halls import prize_seed
+from .liveries import (
+    LEGEND_RACERS, LEGEND_RACERS_PRIZE_CARS, NOT_IN_171, RARE_USED_CARS, RARE_USED_CHANCE, STYLE_BASE,
+)
 from .paint import paint_counts, random_paint
 from .paths import RygtPaths, default_rygt_root
 
@@ -50,6 +55,7 @@ CALENDAR_DAYS = CALENDAR_WEEKS * DAYS_PER_WEEK
 
 # GT7 stores car_parameter.accumulated_status.odo_meter as integer meters (10.0 km = 10,000 m).
 LOW_MILEAGE_GEM_ODO_METERS = 10_000
+FINISHED_CAR_KM = (10, 50_000)  # mileage range of the finished cars with a racing livery, at both dealers
 
 # GT4's used car formula, read from its code: price = price when new x a factor by mileage, 85% below
 # 1,000 km down to 35% below 100,000 km and 10% above. GT4's dealers sold cars up to 100,000 km; ours
@@ -332,8 +338,9 @@ LEVELLED_BRAND_PRICES: dict[str, int] = {
     ), 450_000),
     **dict.fromkeys((  # Gr.B (GT4's WRC cars 750,000)
         "focus_st_gtbm_xx", "mustang_gt_premium_gtbm_xx", "nsx_gtbm_xx", "genesis_coupe_gtbm_xx",
-        "lancer_evo_final_gtbm_xx", "gtr_nismo_gtbm_xx", "rcz_gtbm_xx", "wrx_gtbm_xx", "toyota_86_gtbm_xx",
+        "lancer_evo_final_gtbm_xx", "gtr_nismo_gtbm_xx", "rcz_gtbm_xx", "wrx_gtbm_xx",
     ), 750_000),
+    "toyota_86_gtbm_xx": 1_250_000,              # Capri Rally prize: sells for as much as GT4's RSC Rally Raid Car
     "rs_01_16": 750_000,
     **dict.fromkeys((  # Gr.3 (GT4's GT racers: Viper GTS-R, C5-R, M3 GTR 1,000,000)
         "_4c_gt3m_xx", "v12_vantage_gt3_12", "r8_lms_evo_19", "m6_gt3_m_power_16", "m6_gt3_walkenhorst_16",
@@ -360,6 +367,14 @@ LEVELLED_BRAND_PRICES: dict[str, int] = {
         "alpine_vgt_lmp_xx", "audi_vision_gt_17", "bugatti_vision_gt_15_lmp", "srt_tomahawk_vgt_lmp_xx",
         "hyundai_vision_gt_25_lmp", "mazda_lm55_vision_gt_14_lmp", "mclaren_vision_gt_17_lmp",
         "peugeot_l500r_hv_vision_gt_race_17",
+    ), 3_500_000),
+    **dict.fromkeys((  # Vision GTs outside Gr.1 that are as fast (840 PP and up); the slower ones cost GT7's 1,000,000
+        "jaguar_vision_gt_ultra_20", "corvette_cx_r_vision_gt_25", "hyundai_vision_gt_25",
+        "mazda_lm55_vision_gt_14", "mclaren_vision_gt_17", "bugatti_vision_gt_15", "ferrari_vision_gt_22",
+        "opel_corsa_gse_vision_gt_25", "genesis_gr1_r_vision_gt_24", "skoda_vision_gt_23",
+        "audi_etron_vision_gt_18", "lf_lc_gt_vision_gt_15", "chaparral_vision_gt_14",
+        # only sold with random prize cars
+        "srt_st_vision_gt_35", "srt_lr_vision_gt_35", "srt_tr_vision_gt_35",
     ), 3_500_000),
     **dict.fromkeys((  # Le Mans prototypes (GT4's R8 and Pescarolo 4,500,000)
         "_908_hdi_fap_peugeot_sport_10", "r18_tdi_11", "ts030_hybrid_12", "gtr_lm_nismo_15",
@@ -657,9 +672,8 @@ LEGEND_CARS_SHOWN = 12
 LEGEND_CARS_PER_WEEK = 3
 
 # GT7 1.72/1.73 cars added to the Legend Car Dealer (1.73 only; no NEW/HOT badges, like
-# every Legend car). Like vanilla, a car is sold at only one dealer. The native hook shows
-# 12 Legend cars a week (gt7_rotate_cars, 3 in/3 out); appended last, these two debut in
-# weeks 1-4 and come back around weeks 31, 61 and 92.
+# every Legend car). Like vanilla, a car is sold at only one dealer. Appended last, these two are on sale
+# from week 1 and come back once every other car had its turn.
 # label -> (donor label, paint variations, odometer m, price).
 LEGEND_173_ADDITIONS: dict[str, tuple[str, int, int, int]] = {
     "mugen_motul_civic_87": ("_155_v6ti_dtm_93", 1, 87_000, 450_000),
@@ -881,6 +895,12 @@ def _within_budget(c: _PlannedCar) -> bool:
     return c.price <= STARTING_BUDGET_CAP
 
 
+def _covered(lot: list[_PlannedCar]) -> bool:
+    """Enough cars within the starting money, one per drivetrain among them."""
+    ok = [p for p in lot if _within_budget(p)]
+    return len(ok) >= MIN_AFFORDABLE and {p.spec.drivetrain for p in ok} >= set(REQUIRED_DRIVETRAINS)
+
+
 def _build_calendar(pool: tuple[ShopCarSpec, ...], seed: str | None, day1: bool) -> dict[int, list[_PlannedCar]]:
     """Simulate the dealer for weeks 1-100: each week the ARRIVALS cars that have been there longest
     leave and as many others arrive. A car keeps its mileage, price and paint until it leaves.
@@ -898,10 +918,6 @@ def _build_calendar(pool: tuple[ShopCarSpec, ...], seed: str | None, day1: bool)
             is_rare_drop=rare, is_low_mileage_gem=False, variant_seed=rng.randrange(1_000_000), odo=odo,
             arrived=week,
         )
-
-    def covered(lot: list[_PlannedCar]) -> bool:
-        ok = [p for p in lot if _within_budget(p)]
-        return len(ok) >= MIN_AFFORDABLE and {p.spec.drivetrain for p in ok} >= set(REQUIRED_DRIVETRAINS)
 
     first = _randomize_day1(pool, seed) if seed is not None and day1 else DAY1_LINEUP
     lot = [arrive(c, 1, on_budget=is_starter(c)) for c in first]
@@ -954,7 +970,7 @@ def _build_calendar(pool: tuple[ShopCarSpec, ...], seed: str | None, day1: bool)
                 continue
             gem = replace(p, odo=LOW_MILEAGE_GEM_ODO_METERS, is_low_mileage_gem=True, is_hot=True,
                           price=used_price(p.spec.base_price, LOW_MILEAGE_GEM_ODO_METERS / 1000))
-            if _within_budget(p) and not _within_budget(gem) and not covered(stay + new[:i] + [gem] + new[i + 1:]):
+            if _within_budget(p) and not _within_budget(gem) and not _covered(stay + new[:i] + [gem] + new[i + 1:]):
                 continue
             new[i] = gem
             gems -= 1
@@ -1076,6 +1092,18 @@ LEGEND_FROM_USED: tuple[str, ...] = (
 )
 # From GT7's used dealer too, but prizes only (the user's icons) unless the prize cars are random
 ICONIC_PRIZES: tuple[str, ...] = ("dino_246gt_69", "countach_25th_88", "diablo_gt_00")
+# Cars GT7 never sells (the Power Pack's six and three giveaways). Some are prizes here; with random prize cars
+# the Legend Cars sell them, so none can be missed.
+NEVER_SOLD: tuple[str, ...] = (
+    "mustang_gt_race_xx", "supra_rz_lm_road_xx", "kpgc10_skyline_gtr_race_xx", "levin_gt_tuned_xx",
+    "_911_sc_rally_xx", "volkswagen_1200_d_race_xx",
+    "gr010_hybrid_21_ovs22", "rx_vision_gt3_concept_20_stl", "x2019_comp_19_25anv",
+)
+
+
+def legend_prices(vanilla: dict) -> dict[str, int]:
+    """car -> price of everything the Legend Cars ever sell on 1.73."""
+    return {e["car_parameter"]["car_label"]: int(e["price"]) for e in _legend_pool(vanilla, True, None)}
 
 
 def _patch_car_entry(label: str, donor: dict) -> dict:
@@ -1160,6 +1188,21 @@ def _legend_from_used_entries(vanilla: dict, next_id: int) -> list[dict]:
     return out
 
 
+def _legend_never_sold_entries(vanilla: dict, next_id: int) -> list[dict]:
+    """Legend Car Dealer entries for NEVER_SOLD, in every factory paint and with 100 km on them."""
+    donor = vanilla["legend_car_dealer"]["online_car_shop"]["cars"][0]
+    out: list[dict] = []
+    for label in NEVER_SOLD:
+        entry = json.loads(json.dumps(donor))
+        variants = [{"car_label": label, "accumulated_status": {"odo_meter": 100_000}, "basic_info": {"variation": v}}
+                    for v in range(paint_counts().get(label, 1))]
+        entry.update(id=next_id + len(out), price=BRAND_PRICE_OVERRIDES.get(label) or GIFT_CAR_VALUES[label],
+                     discount_price=0, is_new=False, is_hot=False,
+                     car_parameter=json.loads(json.dumps(variants[0])), _variants=variants)
+        out.append(entry)
+    return out
+
+
 def _legend_pool(vanilla: dict, is_173: bool, seed: str | None) -> list[dict]:
     """Every Legend Car Dealer car with GT4 career pricing, without the Prize-Only Unicorns
     (random prize cars put those on sale).
@@ -1182,26 +1225,127 @@ def _legend_pool(vanilla: dict, is_173: bool, seed: str | None) -> list[dict]:
     if is_173:
         pool.extend(_legend_173_entries(cars))
     pool.extend(_legend_from_used_entries(vanilla, max(int(e.get("id", 0)) for e in cars + pool) + 1))
+    if prize_seed() is not None:
+        pool.extend(_legend_never_sold_entries(vanilla, max(int(e.get("id", 0)) for e in pool) + 1))
     if seed is not None:
         pool.sort(key=lambda e: e["car_parameter"]["car_label"])
         random.Random(f"legend-order:{seed}").shuffle(pool)
     return pool
 
 
+def _finished_car(entry: dict, label: str, style: int, price: int, visit: str = "") -> dict:
+    """A dealer entry turned into one of GT7's finished cars: the style brings livery, tuning and body parts.
+    Every visit to a dealer has its own mileage."""
+    km = random.Random(f"finished-km:{visit}:{style}").randint(*FINISHED_CAR_KM)
+    car = {"car_label": label, "accumulated_status": {"odo_meter": km * 1000}, "basic_info": {"variation": 0}}
+    entry = json.loads(json.dumps(entry))
+    entry.update(price=price, discount_price=0, is_new=False, is_hot=False, soldout_info={"status": 0},
+                 style_id=STYLE_BASE + style, car_parameter=car, _variants=[json.loads(json.dumps(car))])
+    return entry
+
+
+@lru_cache(maxsize=8)
+def _rare_used_weeks(is_173: bool, seed: str | None) -> dict[int, tuple[str, int, int]]:
+    """week -> the rare finished car on sale: a RARE_USED_CHANCE roll each week, and none comes back before all of
+    them had their turn."""
+    rng = random.Random(f"used-rare:{seed}")
+    cars = [c for c in RARE_USED_CARS if is_173 or c[1] not in NOT_IN_171]
+    deck: list[tuple[str, int, int]] = []
+    out = {}
+    for week in range(1, CALENDAR_WEEKS + 1):
+        if rng.random() < RARE_USED_CHANCE:
+            deck = deck or rng.sample(cars, len(cars))
+            out[week] = deck.pop()
+    return out
+
+
+def _used_entries(week: int, source_by_label: dict[str, dict], is_173: bool, seed: str | None, day1: bool) -> list[dict]:
+    """The used dealer's cars of a week. A rare finished car takes the place of one that leaves next week."""
+    pool = rotation_pool(is_173)
+    planned = _build_week_entries(week, pool=pool, seed=seed, day1=day1)
+    rare = _rare_used_weeks(is_173, seed).get(week)
+    if rare is not None:
+        staying = {p.spec.label for p in _build_week_entries(week % CALENDAR_WEEKS + 1, pool=pool, seed=seed, day1=day1)}
+        gone = min((p for p in planned if not p.is_hot and _covered([q for q in planned if q is not p])),
+                   key=lambda p: (p.spec.label in staying, p.spec.label != rare[0], p.arrived, -p.price))
+        planned = [p for p in planned if p is not gone]
+
+    out: list[dict] = []
+    for item in planned:
+        entry = json.loads(json.dumps(source_by_label[item.spec.label]))
+        variants = entry.get("_variants") or []
+        if variants:
+            chosen = variants[item.variant_seed % len(variants)] if item.arrived > 1 else variants[0]
+            entry["car_parameter"] = json.loads(json.dumps(chosen))
+        if seed is not None:  # random dealer: any factory paint, Day 1 included
+            entry["car_parameter"].setdefault("basic_info", {})["variation"] = random_paint(
+                seed, f"used week {item.arrived}", item.spec.label)
+        _apply_used_condition(entry, item.spec, item.arrived, item.is_low_mileage_gem, item.odo, seed)
+        entry["price"] = item.price
+        entry["discount_price"] = 0
+        entry["is_new"] = item.is_new
+        entry["is_hot"] = item.is_hot
+        entry["soldout_info"] = {"status": 0}
+        out.append(entry)
+    if rare is not None:
+        out.insert(0, _finished_car(out[0], *rare, visit=f"used {seed} {week}") | {"is_new": True, "is_hot": True})
+    for idx, entry in enumerate(out):
+        entry["id"] = 2000 + idx
+    return out
+
+
+def _legend_racers(pool: list[dict], is_173: bool, seed: str | None) -> list[dict]:
+    """The racing cars with a livery the Legend Cars sell, in the order they go on sale. A seed shuffles it."""
+    prices = {e["car_parameter"]["car_label"]: int(e["price"]) for e in pool}
+    racers = list(LEGEND_RACERS + (LEGEND_RACERS_PRIZE_CARS if prize_seed() is not None else ()))
+    racers = [r for r in racers if is_173 or r[1] not in NOT_IN_171]
+    if seed is not None:
+        random.Random(f"legend-racers:{seed}").shuffle(racers)
+
+    def price(label: str) -> int:
+        return prices.get(label) or BRAND_PRICE_OVERRIDES.get(label) or SPECS_BY_LABEL[label].base_price
+
+    next_id = max(int(e.get("id", 0)) for e in pool) + 1
+    return [_finished_car(pool[0], label, style, price(label)) | {"id": next_id + i}
+            for i, (label, style) in enumerate(racers)]
+
+
+def _legend_rotation(vanilla: dict, is_173: bool, seed: str | None) -> list[dict]:
+    """Everything the Legend Cars sell, in the order it goes on sale, with the liveried racing cars spread evenly
+    over the rotation. No car is on sale plain and liveried in the same week, or in two liveries."""
+    pool = _legend_pool(vanilla, is_173, seed)
+    racers = _legend_racers(pool, is_173, seed)
+    n, k = len(pool) + len(racers), len(racers)
+    slots = [round(i * n / k) for i in range(k)]
+    label = lambda e: e["car_parameter"]["car_label"]
+    rng = random.Random(f"legend-spread:{seed}")
+    for _ in range(1000):
+        rest, liveried = iter(pool), dict(zip(slots, racers))
+        out = [liveried[i] if i in liveried else next(rest) for i in range(n)]
+        near = lambda i: {label(out[(i + d) % n]) for d in range(1 - LEGEND_CARS_SHOWN, LEGEND_CARS_SHOWN) if d}
+        if not any(label(out[i]) in near(i) for i in slots):
+            break
+        rng.shuffle(racers)
+    return out
+
+
 def _legend_week(pool: list[dict], week: int, seed: str | None) -> list[dict]:
-    """The pool with seeded paints on the 12 cars the game shows this week.
+    """The pool with seeded paints, and the liveried cars' mileage, on the 12 cars the game shows this week.
 
     gt7_rotate_cars shows pool indexes (3 * (week - 1) - i) % n for i = 0..11, and gives each
     one of the entry's `_variants` by a fixed hash, so the picked paint is left as the only one. A
     car keeps its paint for its whole 4-week stay and gets a new one the next time it comes back."""
-    if seed is None:
-        return pool
     cars = list(pool)
     n = len(pool)
     for i in range(min(LEGEND_CARS_SHOWN, n)):
         turn, idx = divmod(LEGEND_CARS_PER_WEEK * (week - 1) - i, n)
         entry = dict(pool[idx])
         label = entry["car_parameter"]["car_label"]
+        if "style_id" in entry:  # a livery has its own paint
+            cars[idx] = _finished_car(entry, label, entry["style_id"] - STYLE_BASE, entry["price"], f"legend {seed} {turn}")
+            continue
+        if seed is None:
+            continue
         paint = random_paint(seed, f"legend visit {turn}", label)
         variants = entry.get("_variants") or [entry["car_parameter"]]
         car = next((v for v in variants if v.get("basic_info", {}).get("variation") == paint), variants[0])
@@ -1224,39 +1368,12 @@ def generate_day_lot(
     using the 100-week (700-day) GT4 calendar.
     """
     vanilla = json.loads(Path(vanilla_catalog_path).read_text(encoding="utf-8"))
-    source_by_label = _source_entries(vanilla, is_173)
-
     week = day_to_week(game_day)
-    planned = _build_week_entries(week, pool=rotation_pool(is_173), seed=seed, day1=day1)
-
-    out_cars: list[dict] = []
-    for idx, item in enumerate(planned):
-        tmpl = source_by_label[item.spec.label]
-        entry = json.loads(json.dumps(tmpl))
-
-        variants = entry.get("_variants") or []
-        if variants:
-            chosen = variants[item.variant_seed % len(variants)] if item.arrived > 1 else variants[0]
-            entry["car_parameter"] = json.loads(json.dumps(chosen))
-
-        if seed is not None:  # random dealer: any factory paint, Day 1 included
-            entry["car_parameter"].setdefault("basic_info", {})["variation"] = random_paint(
-                seed, f"used week {item.arrived}", item.spec.label)
-        _apply_used_condition(entry, item.spec, item.arrived, item.is_low_mileage_gem, item.odo, seed)
-
-        entry["id"] = 2000 + idx
-        entry["price"] = item.price
-        entry["discount_price"] = 0
-        entry["is_new"] = item.is_new
-        entry["is_hot"] = item.is_hot
-        entry["soldout_info"] = {"status": 0}
-        out_cars.append(entry)
-
     out = json.loads(json.dumps(vanilla))
-    out["used_car_dealer"]["online_car_shop"]["cars"] = out_cars
-
+    out["used_car_dealer"]["online_car_shop"]["cars"] = _used_entries(
+        week, _source_entries(vanilla, is_173), is_173, seed, day1)
     out["legend_car_dealer"]["online_car_shop"]["cars"] = _legend_week(
-        _legend_pool(vanilla, is_173, seed), week, seed)
+        _legend_rotation(vanilla, is_173, seed), week, seed)
     return out
 
 
@@ -1285,7 +1402,7 @@ def write_all_100_week_lots(
 
     source_by_label = _source_entries(vanilla, is_173)
 
-    lcd_pool = _legend_pool(vanilla, is_173, seed)
+    lcd_pool = _legend_rotation(vanilla, is_173, seed)
     base_out = json.loads(json.dumps(vanilla))
 
     weeks_dir = Path(weeks_dir)
@@ -1293,28 +1410,7 @@ def write_all_100_week_lots(
 
     total_bytes = 0
     for week in range(1, CALENDAR_WEEKS + 1):
-        planned = _build_week_entries(week, pool=rotation_pool(is_173), seed=seed, day1=day1)
-        out_cars: list[dict] = []
-        for idx, item in enumerate(planned):
-            tmpl = source_by_label[item.spec.label]
-            entry = json.loads(json.dumps(tmpl))
-            variants = entry.get("_variants") or []
-            if variants:
-                chosen = variants[item.variant_seed % len(variants)] if item.arrived > 1 else variants[0]
-                entry["car_parameter"] = json.loads(json.dumps(chosen))
-            if seed is not None:  # random dealer: any factory paint, Day 1 included
-                entry["car_parameter"].setdefault("basic_info", {})["variation"] = random_paint(
-                    seed, f"used week {item.arrived}", item.spec.label)
-            _apply_used_condition(entry, item.spec, item.arrived, item.is_low_mileage_gem, item.odo, seed)
-            entry["id"] = 2000 + idx
-            entry["price"] = item.price
-            entry["discount_price"] = 0
-            entry["is_new"] = item.is_new
-            entry["is_hot"] = item.is_hot
-            entry["soldout_info"] = {"status": 0}
-            out_cars.append(entry)
-
-        base_out["used_car_dealer"]["online_car_shop"]["cars"] = out_cars
+        base_out["used_car_dealer"]["online_car_shop"]["cars"] = _used_entries(week, source_by_label, is_173, seed, day1)
         base_out["legend_car_dealer"]["online_car_shop"]["cars"] = _legend_week(lcd_pool, week, seed)
         payload = json.dumps(base_out, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         (weeks_dir / f"w{week:03d}.json").write_bytes(payload)

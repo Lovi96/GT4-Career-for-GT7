@@ -43,7 +43,7 @@ from .gpb4 import pack_gpb4
 from .paths import INSTALLER_ROOT, RygtPaths, default_rygt_root
 from .rtext_mod import GT4_EVENT_FOLDER_ORDER, build_gt4_text_bin, event_title
 from . import gt4_171
-from .gt4_halls import apply_tables as apply_gt4_halls, configure_prizes, prize_seed as hall_prize_seed, random_licence_prizes
+from .gt4_halls import apply_tables as apply_gt4_halls, configure_prizes, prize_seed as hall_prize_seed, prize_style, random_licence_prizes
 from .paint import paint_counts, random_paint
 
 # Folders that are not in the vanilla directory (@0x28 == 0): borrow an unused EventType
@@ -57,6 +57,7 @@ from .shop import (
     PRIZE_CAR_VALUES,
     SPECS_BY_LABEL,
     generate_day_lot,
+    legend_prices,
     write_all_100_week_lots,
 )
 
@@ -87,13 +88,13 @@ LICENSE_PRIZES_V03: dict[str, str] = {
     "license_s_all_gold": "_500_f_68",                 # Ford Model T Tourer '15 (antique runabout)
     # Native in-game trophy home for Prize-Only Unicorn #2 (Escudo)
     "mission_7_all_gold": "escudo_pikespeak_98",       # Human Comedy 1-Hour Endurances All-Gold!
-    # GT4 career fork: master licence all-gold prizes = GT4-era legends, priced up with each licence
+    # GT4 career fork: master licence all-gold prizes = GT4-era legends, by far the dearest for S
     # (completion rows stay empty, as in vanilla). None of these is a prize anywhere else.
     "master_license_b_all_gold": "_2000_gt_67",        # Toyota 2000GT (the Dino 246 GT is the 1000 Miles! prize)
-    "master_license_a_all_gold": "countach_25th_88",   # Countach 25th Anniversary '88, 800k
-    "master_license_ib_all_gold": "_300sl_coupe_54",   # 300 SL Coupe '54, 1.65M
-    "master_license_ia_all_gold": "_787b_91",          # 787B '91, 3.3M
-    "master_license_s_all_gold": "gt40_mk1_66",        # GT40 Mark I '66, 6.7M
+    "master_license_a_all_gold": "countach_25th_88",   # Countach 25th Anniversary '88, 250,000
+    "master_license_ib_all_gold": "_300sl_coupe_54",   # 300 SL Coupe '54, 237,700
+    "master_license_ia_all_gold": "gt40_mk1_66",       # GT40 Mark I '66, 675,000
+    "master_license_s_all_gold": "_787b_91",           # 787B '91, 3,500,000
 }
 
 # Brand Central Prize-Only Unicorns: clear CarFlags.dmsb byte[0x14] = 0 so they CANNOT be bought!
@@ -540,10 +541,7 @@ def build_gt4_dms_tables(
     shop_path = vanilla_shop or DEFAULT_VANILLA_PATH
     if shop_path.exists():
         # Include ALL generated LCD car prices (so zero undervalued RyGT <=1M classics remain!)
-        day1_lot = generate_day_lot(1, vanilla_catalog_path=shop_path, is_173=True)  # prices only
-        for entry in day1_lot["legend_car_dealer"]["online_car_shop"]["cars"]:
-            lbl = entry["car_parameter"]["car_label"]
-            price_sync_map[lbl] = int(entry["price"])
+        price_sync_map.update(legend_prices(json.loads(shop_path.read_text(encoding="utf-8"))))
     price_sync_map.update(LEGEND_PRICE_OVERRIDES)
     price_sync_map.update(BRAND_PRICE_OVERRIDES)
     if hall_prize_seed() is None:
@@ -614,6 +612,7 @@ def build_gt4_dms_tables(
             # @0x28 = paint index; GT7's own was for the car it replaces
             rr.set_i32(r, 0x28, random_paint(hall_prize_seed(), key, lic_prizes[key]) if key in random_prizes
                        else rr.get_i32(r, 0x28) % paint_counts().get(lic_prizes[key], 1))
+            rr.set_i32(r, 0x3c, prize_style(lic_prizes[key]))  # as in the books' rewards
             prizes_updated += 1
         elif key.startswith("ce_"):
             old_cr = rr.get_i32(r, 0x34)
@@ -864,11 +863,36 @@ def build_gt4_dms_tables(
     return raw, stats
 
 
+TICKET_CREDITS = 10_000  # what a reward pays instead of its roulette ticket
+
+
+def remove_roulette_tickets(raw: dict[str, bytes], meta: dict) -> int:
+    """Turn every roulette ticket reward (the Extra Menus' among them) into credits.
+
+    The daily workout's ticket is not a table reward: patch_exe.NO_TICKET_PATCH turns that one off."""
+    def tab(name: str) -> DmsbTable:
+        return DmsbTable.from_bytes(name, raw[name], meta[name]["row_size"], meta[name]["str_offsets"])
+
+    gi, cr = tab("GiftItem.dmsb"), tab("CommonReward.dmsb")
+    tickets = {gi.get_i32(r, 0x00) for r in range(len(gi.rows)) if gi.get_i32(r, 0x10) == 4}  # 4 = roulette ticket
+    changed = 0
+    for r in range(len(cr.rows)):
+        if cr.get_i32(r, 0x10) == 9 and cr.get_i32(r, 0x38) in tickets:  # 9 = gift
+            cr.set_i32(r, 0x10, 1)  # 1 = credits
+            cr.set_i32(r, 0x14, TICKET_CREDITS)
+            cr.set_i32(r, 0x38, 0)
+            changed += 1
+    raw["CommonReward.dmsb"] = cr.to_bytes()
+    return changed
+
+
 def build_gt4_dms_gpb(
     dms_dir: Path = DMS_VANILLA_DIR, campaign: str = "menubook", skip_chores: bool = False,
-    vanilla_shop: Path | None = None,
+    vanilla_shop: Path | None = None, no_tickets: bool = False,
 ) -> tuple[bytes, dict[str, int]]:
     raw, stats = build_gt4_dms_tables(dms_dir, campaign, skip_chores, vanilla_shop)
+    if no_tickets:
+        stats["tickets_removed"] = remove_roulette_tickets(raw, load_dms_dir(dms_dir)[0])
     prefix = dms_gpb_prefix(dms_dir)
     entries = {prefix + name: blob for name, blob in raw.items()}
     return pack_gpb4(entries), stats
@@ -887,6 +911,7 @@ def build_and_write_bundle(
     used_day1: bool = False,
     prize_seed: str | None = None,
     hide_prizes: bool = False,
+    no_tickets: bool = False,
 ) -> dict[str, object]:
     """Build and write gt4_dmsdata.gpb, gt4_gp.gpb, and shop_catalog_1710.json for a RyGT install.
 
@@ -894,6 +919,7 @@ def build_and_write_bundle(
     used_day1: with a seed, also swap the Day-1 cars for same-tier, same-drivetrain ones.
     prize_seed: None keeps the GT4 prize cars; any string picks random ones (no duplicates).
     hide_prizes: keep prize cars out of race/book descriptions and Luca's offer lines.
+    no_tickets: rewards pay credits instead of roulette tickets.
     """
     if not paths.is_173:
         gt4_171.apply()
@@ -902,10 +928,14 @@ def build_and_write_bundle(
     src_gp = gp_dir or paths.vanilla_gp_dir
 
     vanilla_shop = paths.shop_bak if paths.shop_bak.exists() else paths.shop_catalog
-    gpb, stats = build_gt4_dms_gpb(src_dms, campaign, skip_chores, vanilla_shop)
+    gpb, stats = build_gt4_dms_gpb(src_dms, campaign, skip_chores, vanilla_shop, no_tickets)
     paths.dms_gpb.parent.mkdir(parents=True, exist_ok=True)
     paths.dms_gpb.write_bytes(gpb)
     paths.mystery_car_png.write_bytes((Path(__file__).parent / "data" / "gt4_mystery_car.png").read_bytes())
+    for old in paths.used_photos:
+        old.unlink()
+    for photo in (Path(__file__).parent / "data" / "used_photos").glob("*.jpg"):  # named after the livery's style
+        (paths.app_data_dir / f"gt4_used_{photo.name}").write_bytes(photo.read_bytes())
 
     gp_stats: dict[str, int] | None = None
     gp_size = 0

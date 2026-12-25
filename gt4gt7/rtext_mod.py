@@ -313,9 +313,9 @@ GT4_HUD_TEMPLATES: tuple[str, ...] = (
     "Legend Cars (Wk %w)",
     "Wk %w/100 Legend Lot (Next: %rd)",
     "LEGEND CARS - Day %d | Wk %w/100",
-    # \x01 = expanded again natively: %%e (-> %e) is the hall races won so far (of 436);
+    # \x01 = expanded again natively: %%e (-> %e) is the hall races won so far (of 441);
     # the current Cafe book ("Sunday Cup 3/5") is on the World Circuits label (WC_COUNTER_KEYS)
-    "\x01%%e/436 races | %a A-Spec",
+    "\x01%%e/441 races | %a A-Spec",
     "Last: +%l A-Spec (+%b%% Underdog!) | Total: %a | Wk %w",
     "Last: +%l A-Spec | Total: %a A-Spec | %e Events | Wk %w",
     "GT4 Career: %p%% (%e Events) | %a A-Spec | Wk %w/100",

@@ -8,7 +8,7 @@ theme, for GT4's distance. Races on the tracks 1.71 does have stay exactly as th
 
 from __future__ import annotations
 
-from . import gt4_events, gt4_halls, gt4_luca, tile_pictures
+from . import gt4_events, gt4_halls, gt4_luca, liveries, tile_pictures
 from .gt4_events import BRANDS_HATCH, BRANDS_INDY, RED_BULL, RED_BULL_SHORT, R
 
 MISSING_CARS = frozenset({
@@ -122,6 +122,8 @@ def apply() -> None:
         tile_pictures.PICTURES[event][race - 1] = picture
     for car in MISSING_CARS:
         gt4_halls._car_names().pop(car, None)  # the pool of random prize cars
+    for styles in liveries.PRIZE_STYLES.values():
+        styles[:] = [s for s in styles if s not in liveries.NOT_IN_171]
     gt4_halls.WET_DONOR = WET_DONOR
     gt4_halls.TEMPLATE_FIXES.update({T_ROAD_LOW: _sunday_cup, WET_DONOR: _sunny_but_wet})
     gt4_halls.plan.cache_clear()

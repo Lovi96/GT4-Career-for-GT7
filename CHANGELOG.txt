@@ -1,0 +1,82 @@
+================================================================================
+  GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
+================================================================================
+
+1.2.0  (25 December 2026)
+--------------------------------------------------------------------------------
+
+Cars to win and buy
+
+* The six Power Pack cars can be won: Skyline GT-R GP-Tuned (Race of the Red
+  "R" Emblem), AE86 Levin D-Tuned (Japanese 80's Festival), 911 Turbo Rally
+  (Swiss Alps Rally Hard), Supra GT Road Car (Asia-Oceania Championship),
+  Mustang 2015 American Racer (Pan-American Championship) and, as before, the
+  Beetle 1966 Desert Racer (Beetle Cup). No dealer sells them, unless you play
+  with random prize cars: then they are among the Legend Cars.
+
+* Rare finished cars at the used car dealer. Every week there is a 50% chance
+  that one of 34 tuned cars with a racing livery is on sale, for 25,000 to
+  810,000 Cr. GT7 made them for the Power Pack races and never sold them.
+
+* 11 racing cars with liveries among the Legend Cars, like the McLaren F1 GTR,
+  Porsche 962 C and Alfa Romeo 155. One or two are always on sale.
+
+* The randomizers know these cars too: they turn up in random weeks at both
+  dealers, and a random prize car can come with its livery and tuning.
+
+* Umbria Rally Hard gives the Nissan Concept 2020 Vision GT. The Corvette CX it
+  gave before is about as fast as a Group C car.
+
+* Master licences: all gold in Master S pays the Mazda 787B '91, and Master IA
+  pays the Ford GT40 Mark I '66. They were the other way round.
+
+Events
+
+* Two DTM events. DTM Classic has the Alfa Romeo 155, Mercedes 190 E Evo II,
+  Ford Sierra RS 500 and BMW M3 Sport Evolution, 15 cars in 15 racing liveries,
+  and pays a 190 E in full DTM trim. Deutsche Tourenwagen Masters is now the
+  modern one, with the Audi RS 5 DTM, Super GT cars, and GT3 cars upgraded with
+  their biggest turbo and racing soft tyres.
+
+* Classic car events only have cars up to 1970. The Dino 246 GT '71 and Alpine
+  A110 '72 are out of the grids of 1000 Miles!, World Classic Car Series and
+  Europe Classic Car League.
+
+* Gran Turismo Sophy shows up in the race names. If you use RyGT's Sophy AI
+  folder, races on the layouts she knows say (Sophy) in their name and
+  description.
+
+* Quitting a race costs its day. As in GT4, the day passes when the race starts.
+
+Money
+
+* No more roulette tickets. The daily workout gives none, and the Cafe's Extra
+  Menus pay 10,000 Cr instead. The installer lets you keep them if you want.
+
+* The Car Valuation list shows real prices, with the mileage deducted.
+
+* The 13 fastest Vision GTs on sale (840 PP and up) cost 3,500,000 Cr instead of
+  1,000,000.
+
+* The Toyota 86 Gr.B Rally Car (Capri Rally prize) is worth 1,250,000 Cr.
+
+Other
+
+* Luca's long lines break into two instead of being squeezed into one.
+
+* Clearer installer message when GT7 hasn't created its dealership file
+  (shop_catalog_1710.json) yet.
+
+
+1.1.0  (24 December 2026)
+--------------------------------------------------------------------------------
+
+* GT7 1.71 is supported too. The installer sees which version you have.
+
+* Sunday Cup: the Silvia K's and Civic SiR-II are out of the grid.
+
+
+1.0.0  (24 December 2026)
+--------------------------------------------------------------------------------
+
+* First release.

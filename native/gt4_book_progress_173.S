@@ -13,7 +13,8 @@
  *    accepted), their u32 BE ids padded to 4, 0x10e bytes, then 64 "qupd" records of 0x170 bytes.
  *    A record's +0x32 is the id of a quest in progress (0 = free record). The active book is the
  *    first record with a Cafe book's id; without one, no book is accepted.
- *  - stub_text:  gt4_hook_rtext_get's "found" exit (section 2700) jumps here (rsi = RTextStr *).
+ *  - stub_text:  gt4_hook_rtext_get's "found" exit (section 2700) comes here through
+ *    sophy_labels_173.S (rsi = RTextStr *), which handles texts starting with 0x02 or 0x03.
  *    A text starting with 0x01 is a template. The active book's text entry (key64 0x47340000 +
  *    quest id; value chr(0x20 + races) + chr(0x1F + Cafe ordinal & 127) + "Name %p/N"; quest id 0 =
  *    no book) goes into %m, then the template is formatted into a static buffer.
@@ -22,14 +23,14 @@
         .set rss_other, 0x351   /* read_save_sig: other section, consumed = 0 */
         .set rss_next, 0x353    /* read_save_sig: skip the rest of the section */
         .set skip_bytes, 0xca3  /* (fd, n) -> 0 or -1 */
-        .set race_rest, 0xe33   /* gt4_process_race_result after its first instruction */
         .text
         .org 0
 gt4_fmt:                        /* (dst, fmt, const FmtCtx *) */
 
 /* GT4 calendar: every action that passed a day in GT4 passes exactly one day.
- *  - every race result the game reports (gt4_process_race_result entry, section 0xe2d) adds one
- *    pending day, applied at the next save write;
+ *  - one of our races passes its day when it starts, finished or not (race_day_173.S);
+ *  - every other race result the game reports (gt4_process_race_result entry, section 0xe2d) adds
+ *    one pending day, applied at the next save write;
  *  - licence tests and missions never reach that hook, so a save write with no pending race
  *    where an event record's result changed (read_save_sig's state sum, now the sum of row
  *    +0x3D + 1; new rows without a result add 0) adds one;
@@ -48,6 +49,7 @@ sync_days:                      /* edi = garage, r9d = credits, r10d = results s
         cmp r10d, dword ptr [rsp + 0x30]    /* licence test / mission: an event result changed */
         setne cl
 3:
+        movzx ecx, cx           /* a race whose day passed at its start counts 0x10000 */
         cmp edi, dword ptr [rsp + 0x34]
         jne 1f
         cmp r9d, dword ptr [rsp + 0x38]
@@ -58,10 +60,15 @@ sync_days:                      /* edi = garage, r9d = credits, r10d = results s
         test ecx, ecx
         jnz sync_apply
         jmp sync_keep
-stub_race:
-        inc dword ptr [rip + race_days]
-        lea eax, [rsi - 0x1f4]  /* the replaced instruction */
-        jmp race_rest
+        .org 0x78b              /* race_day_173.S knows these two addresses */
+stub_race:                      /* both go to race_day_173.S in the exe */
+        .byte 0xe8
+race_result_rel:
+        .long 0
+stub_start:
+        .byte 0xe8
+race_start_rel:
+        .long 0
 sync_end:
 
 /* sync_calendar_from_mount's day apply (section 0x795..0x7ea) used to clamp days at the
@@ -278,6 +285,11 @@ active_qid:                     /* the active Cafe book's quest id */
         .skip 4
         .org 6448
 race_days:                      /* race results since the last save write */
+        .skip 4
+day_paid:                       /* 1 while a race runs whose day has passed already */
+        .skip 4
+        .org 6456
+ten_layouts:                    /* sophy_labels_173.S keeps its answer here */
         .skip 4
         .org 6464
 total:                          /* hall races won (cleared with counts) */
