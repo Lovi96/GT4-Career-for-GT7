@@ -9,9 +9,25 @@
  *    laps that are left. Retry, or Start after leaving to the race's menu, does the same;
  *  - finishing the race clears its place.
  * Cars are loaded in their usual order; only their start places and the engine's restore data differ. Offsets into the
- * game's objects are those of GT7 1.73.
+ * game's objects are the same in GT7 1.73 and 1.71, but for these.
  */
 #include <stdint.h>
+
+#ifdef GT7_171
+#define RACE_MGR   0x2558    /* in the race's organizer: what runs the race */
+#define RACE_CARS  0x2560    /* its cars */
+#define START_TIME 0x99c38   /* ms since midnight UTC where the race starts */
+#define SKY_TIME   0x999f8   /* and now, in s (double) */
+#define G_PARAMS   0x3953770 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
+#define SCORE_KIND 0x5399648
+#else
+#define RACE_MGR   0x2560
+#define RACE_CARS  0x2568
+#define START_TIME 0x99e78
+#define SKY_TIME   0x99c38
+#define G_PARAMS   0x3b5b820
+#define SCORE_KIND 0x592e198
+#endif
 
 #define U8(p, o)  (*(volatile uint8_t *)((char *)(p) + (o)))
 #define I16(p, o) (*(volatile int16_t *)((char *)(p) + (o)))
@@ -112,8 +128,8 @@ static uint32_t car_count(char *loader) { return (uint32_t)((PTR(loader, 0x18) -
 
 /* the race's score of the first car (0x238 bytes each), 0 if it isn't the usual kind */
 static char *score_of(char *live) {
-    char *stub = (char *)g_params, *image = stub + 5 + I32(stub, 1) - 0x3b5b820, *score = PTR(live, 0x11b8);
-    if (!score || PTR(score, 0) != image + 0x592e198) return 0;
+    char *stub = (char *)g_params, *image = stub + 5 + I32(stub, 1) - G_PARAMS, *score = PTR(live, 0x11b8);
+    if (!score || PTR(score, 0) != image + SCORE_KIND) return 0;
     char *b = PTR(score, 8);
     return PTR(b + 24 * (int64_t)I32(b, 0x14), 0x310);
 }
@@ -177,7 +193,7 @@ static void restore(char *gp, char *org, char *loader) {
             U8(track, 0x34) = old.hour;
             U8(track, 0x35) = old.minute;
         }
-        if (I32(org, 0x99e78) == old.new_day_ms) I32(org, 0x99e78) = old.day_ms;
+        if (I32(org, START_TIME) == old.new_day_ms) I32(org, START_TIME) = old.day_ms;
         uint32_t same = 0;
         for (uint32_t k = 0; k < cur.cars; k++) same += I32(loader, 0x68 + 4 * k) == cur.car[k].place;
         if (same == cur.cars) copy(loader + 0x68, old.grid, sizeof old.grid);
@@ -191,7 +207,7 @@ static void resume(char *gp, char *org, char *loader) {
     old.minutes = U16(race, 0x34);
     old.hour = U8(track, 0x34);
     old.minute = U8(track, 0x35);
-    old.day_ms = I32(org, 0x99e78);
+    old.day_ms = I32(org, START_TIME);
     copy(old.grid, loader + 0x68, sizeof old.grid);
     base_ms = cur.elapsed;
     if (I32(race, 0x2c) == BY_TIME && old.minutes) {
@@ -202,7 +218,7 @@ static void resume(char *gp, char *org, char *loader) {
     }
     U8(track, 0x34) = (uint8_t)(cur.local / 3600000);
     U8(track, 0x35) = (uint8_t)(cur.local / 60000 % 60);
-    I32(org, 0x99e78) = cur.daytime;
+    I32(org, START_TIME) = cur.daytime;
     old.new_minutes = U16(race, 0x34);
     old.new_hour = U8(track, 0x34);
     old.new_minute = U8(track, 0x35);
@@ -243,7 +259,7 @@ static void resume(char *gp, char *org, char *loader) {
     PTR(info, 0x90) = PTR(info, 0x98) = entries[cur.cars];
     PTR(info, 0xa8) = (char *)standings;
     PTR(info, 0xb0) = PTR(info, 0xb8) = (char *)(standings + cur.cars);
-    g_set_restore(PTR(org, 0x2560), info);
+    g_set_restore(PTR(org, RACE_MGR), info);
 }
 
 /* a race (or practice, qualifying ...) is about to start; also after Retry */
@@ -256,13 +272,13 @@ void rs_phase(char *mode) {
     char *org = org_of(mode), *loader = loader_of(mode);
     if (old.event) restore(gp, org, loader);
     if (!event) {
-        if (rs_mode) g_set_restore(PTR(org, 0x2560), 0);
+        if (rs_mode) g_set_restore(PTR(org, RACE_MGR), 0);
         if (state == 6 || state == 10) rs_mode = 0;
         return;
     }
     uint32_t was = rs_mode;
     rs_mode = load(event, loader);
-    if (was && !rs_mode) g_set_restore(PTR(org, 0x2560), 0);
+    if (was && !rs_mode) g_set_restore(PTR(org, RACE_MGR), 0);
     last_lap = 0;
     base_ms = 0;
     over = 0;
@@ -301,7 +317,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     int32_t state = I32(mode, 0x1a4);
     if (!cur_event || over || (state != 6 && state != 10) || slot != I32(holder_of(mode), 0x204)) return;
     char *gp = g_params(), *race = PTR(gp, 0x378), *org = org_of(mode), *loader = loader_of(mode);
-    char *impl = PTR(PTR(org, 0x2560), 0x48), *live = PTR(impl, 0x1748), *recs = PTR(impl, 0x19b8);
+    char *impl = PTR(PTR(org, RACE_MGR), 0x48), *live = PTR(impl, 0x1748), *recs = PTR(impl, 0x19b8);
     float length = F32(PTR(impl, 0x1760), 0x180);
     uint32_t n = car_count(loader);
     if (n < 2 || n > CARS || (uint32_t)slot >= n || !(length > 100.0f)) return;
@@ -339,9 +355,9 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     r->laps = laps;
     r->elapsed = base_ms + (now > 0 ? now : 0);
     char *track = PTR(gp, 0x360);
-    int32_t zone = (U8(track, 0x34) * 60 + U8(track, 0x35)) * 60000 - I32(org, 0x99e78); /* the start, local - UTC */
+    int32_t zone = (U8(track, 0x34) * 60 + U8(track, 0x35)) * 60000 - I32(org, START_TIME); /* the start, local - UTC */
     zone = ((zone + 2 * DAY + 450000) / 900000) * 900000; /* quarter hours; the event's time has no seconds */
-    r->daytime = ((int32_t)(F64(org, 0x99c38) * 1000.0) + DAY) % DAY;
+    r->daytime = ((int32_t)(F64(org, SKY_TIME) * 1000.0) + DAY) % DAY;
     r->local = (int32_t)(((int64_t)r->daytime + zone) % DAY);
     for (int i = 0; i < 3; i++) r->weather[i] = U32(PTR(impl, 0x1ad0), 0x68 + 4 * i);
     char *score = score_of(live);
@@ -351,7 +367,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
         uint32_t place = 0;
         for (uint32_t k = 0; k < n; k++) place += at[k] > at[s] || (at[k] == at[s] && k < s);
         zero(e, sizeof e);
-        if (!g_fill_entry(PTR(org, 0x2568), (int)s, e)) return;
+        if (!g_fill_entry(PTR(org, RACE_CARS), (int)s, e)) return;
         c->label = hash_str(PTR(loader, 0x10) + s * 0x150);
         c->laps = (int16_t)(leader - down[s]);
         c->place = (uint8_t)place;
@@ -378,7 +394,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
 void rs_finish(char *mode, int32_t slot) {
     int32_t state = I32(mode, 0x1a4), most = 0;
     if (!cur_event || over || (state != 6 && state != 9 && state != 10) || slot != I32(holder_of(mode), 0x204)) return;
-    char *race = PTR(g_params(), 0x378), *impl = PTR(PTR(org_of(mode), 0x2560), 0x48), *recs = PTR(impl, 0x19b8);
+    char *race = PTR(g_params(), 0x378), *impl = PTR(PTR(org_of(mode), RACE_MGR), 0x48), *recs = PTR(impl, 0x19b8);
     uint32_t n = car_count(loader_of(mode));
     for (uint32_t s = 0; s < n && s < CARS; s++)
         if (I32(recs + s * 0xad0, 0x84) > most) most = I32(recs + s * 0xad0, 0x84);

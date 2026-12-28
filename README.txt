@@ -1,7 +1,7 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.3.0, for GT7 1.73 and 1.71 on RyGT
+  Version 1.3.1, for GT7 1.73 and 1.71 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
@@ -38,12 +38,12 @@ FEATURES
 
 * Stop an endurance race and go on later. It saves itself every lap: quit, or
   close the game, and start it again with the same car. You keep your place,
-  laps and fuel and get fresh tyres. (GT7 1.73 only)
+  laps and fuel and get fresh tyres.
 
 * GT4's map and golden cursor in the menus, and GT4's music in the menus and
   races, with two optional converters. They need your own GT4 with its GT4.VOL
   unpacked, or for the music just your own FLAC or MP3 files: see OPTIONAL: THE
-  GT4 CONVERTERS below. (GT7 1.73 only)
+  GT4 CONVERTERS below.
 
 * A-Spec points. Win in a weaker car for more points like in GT4.
 
@@ -113,8 +113,8 @@ Linux:     ./install.sh --rygt "/path/to/RyGT"
 OPTIONAL: THE GT4 CONVERTERS
 --------------------------------------------------------------------------------
 
-These bring more of GT4 into GT7 1.73. Each one works alone, with or without the
-career, and in any order.
+These bring more of GT4 into GT7 1.73 and 1.71. Each one works alone, with or
+without the career, and in any order.
 
   !! YOU HAVE TO DECRYPT GT4.VOL YOURSELF FIRST !!
 
@@ -155,8 +155,8 @@ Linux:     ./gt4-menu-converter.sh, ./gt4-music-converter.sh
 GT7 1.73 OR 1.71?
 --------------------------------------------------------------------------------
 
-The installer sees which version you have and builds the career for it. 1.73 is
-the full one. 1.71 has no Autumn Ring, no SUGO and not every car, so there:
+The installer and the converters see which version you have. Every feature works
+on both, but 1.71 has no Autumn Ring, no SUGO and not every car, so there:
 
 * 23 races run on other tracks, for about the same distance.
 
@@ -165,11 +165,12 @@ the full one. 1.71 has no Autumn Ring, no SUGO and not every car, so there:
 
 * 2CV Classics is a Renault 4 race, 4L Classics.
 
-* Endurance races can't be saved, so none is longer than four hours.
+* The used car dealer has 24 of the 34 rare finished cars, and fewer Legend Cars
+  have a racing livery.
 
-* The two GT4 converters don't work.
-
-The 1.71 version has not been tried in the game yet. Bug reports are welcome!
+The 1.71 version, with its endurance saves and converters, has only been checked
+outside the game. Nobody has tried it in the game yet, so keep a copy of your
+save. Bug reports are welcome!
 
 
 TROUBLESHOOTING
@@ -199,8 +200,8 @@ TROUBLESHOOTING
   changed.
 
 Not every race has been driven yet. Saving and going on in an endurance race has
-been tried in the game, but none has been driven for its full new length yet.
-Bug reports are welcome!
+been tried in the game on 1.73, but none has been driven for its full new length
+yet. Bug reports are welcome!
 
 
 THANKS

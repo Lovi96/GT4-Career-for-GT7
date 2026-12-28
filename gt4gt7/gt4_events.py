@@ -1023,8 +1023,7 @@ LATE_ONE_MAKES: list[dict] = [
 # All 16 GT4 endurance events: names, licences, pay, rules and AI tyres from GT4's own race data. Each is one race
 # and one book. They share the 1000 Miles! folder (the World Circuits screen has no free one) and come after every
 # other book and race, so those keep their event rows, Cafe quests and save progress.
-# All run for GT4's own time or distance, up to 24 hours: they are saved every lap (native/endurance_resume.c). GT7 1.71
-# has no such saving, so gt4_171.py keeps them at four hours there.
+# All run for GT4's own time or distance, up to 24 hours: they are saved every lap (native/endurance_resume.c).
 _EN_24H = (16, 0, 1.0)   # start hour, minute, clock speed: as GT7's own 24-hour races
 _EN_DAY = (10, 0, 1.0)
 

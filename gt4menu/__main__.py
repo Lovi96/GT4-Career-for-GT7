@@ -30,14 +30,14 @@ def _read(what: str, make: Callable[[], T]) -> T:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog="gt4menu", description="GT4's map and cursor in the menus of GT7 1.73")
+    ap = argparse.ArgumentParser(prog="gt4menu", description="GT4's map and cursor in the menus of GT7")
     ap.add_argument("--rygt", help="your RyGT folder")
     ap.add_argument("--gt4", help="the folder of your decrypted GT4")
     ap.add_argument("--remove", action="store_true", help="put GT7's own map and cursor back")
     args = ap.parse_args()
     print("=" * 72)
     print(f"  GT4 MENU CONVERTER  (v{__version__})")
-    print("  Gran Turismo 4's map and cursor in the menus of Gran Turismo 7 (1.73)")
+    print("  Gran Turismo 4's map and cursor in the menus of Gran Turismo 7")
     print("=" * 72 + "\n")
 
     interactive = is_interactive()
@@ -46,7 +46,8 @@ def main() -> int:
     print(f"RyGT folder: {rygt}\n")
     settings.set(rygt_dir=str(rygt))
     exe = rygt / EXE_NAME
-    mod = ExeMod(Path(__file__).parent / "data" / "gt4_map_173.json")
+    data_dir = Path(__file__).parent / "data"
+    mod = ExeMod(data_dir / "gt4_map_173.json", data_dir / "gt4_map_171.json")
     state = mod.state(exe)
     if state == "unsupported":
         mod.install(exe)  # says why not

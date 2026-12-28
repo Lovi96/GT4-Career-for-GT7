@@ -1,4 +1,4 @@
-# Calls of gt4_map.c and gt4_cursor.c into the game (GT7 1.73). Built into the .gt4mn section by build_gt4_map_173.py, which fills in the
+# Calls of gt4_map.c and gt4_cursor.c into the game (GT7 1.73 and 1.71). Built into the .gt4mn section by build_gt4_map.py, which fills in the
 # game's addresses (g_* labels: 5 byte jumps, stored as fixups).
 .intel_syntax noprefix
 .section .text.entry,"ax"

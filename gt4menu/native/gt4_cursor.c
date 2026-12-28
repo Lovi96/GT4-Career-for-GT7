@@ -1,5 +1,5 @@
 /*
- * GT4 Menu Converter: GT4's cursor in place of the pointer of GT7's menus (GT7 1.73).
+ * GT4 Menu Converter: GT4's cursor in place of the pointer of GT7's menus.
  *
  * All menus draw one of two widgets as the pointer: Cursor, or CursorWait while the game is busy. Both have a part with
  * the picture of the arrow. It gets GT4's (gt4menu/cursor_picture.py), for CursorWait the one with the clock, and the

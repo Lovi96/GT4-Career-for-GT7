@@ -1,5 +1,5 @@
 /*
- * GT4 Career: GT4's music in GT7's menus and races (GT7 1.73), from the player's own files.
+ * GT4 Career: GT4's music in GT7's menus and races (1.73 and 1.71), from the player's own files.
  *
  * The converter (convert.py, native/converter) has made GT4's tunes into files of the same format as GT7's songs, and
  * a table that says which song of GT7 becomes which of them: /APP_DATA/gt4_music.bin. Without the table, and for every

@@ -6,7 +6,7 @@ stub used during extraction. Our code and its state live in an appended PE secti
 executable has no room left inside .elf0. EXTRA_PATCHES below holds the plain byte patches for 1.73; the 1.71 ones are
 made from them by native/build_exe_171.py and sit in its data file.
 
-The 1.73 data also has a "resume" part (save and resume in the endurance races, native/endurance_resume.c): more code
+Each also has a "resume" part (save and resume in the endurance races, native/endurance_resume.c): more code
 and hooks, behind the older code's data in the same section.
 
 Calls from our code into the game are stored as fixups (field offset, next instruction offset, target .elf0 address)
@@ -88,7 +88,7 @@ class _Pe:
 def _elf_patches(game: str, sec_rva: int | None) -> list[Patch]:
     """Redirects and hooks."""
     j = data(game)
-    more = j.get("resume", {"symbols": {}, "hooks": []})
+    more = j["resume"]
     sym = j["section"]["symbols"] | more["symbols"]
     out = [(r["va"], bytes.fromhex(r["orig_hex"]), bytes.fromhex(r["new_hex"])) for r in j["redirects"]]
     for h in j["hooks"] + more["hooks"]:
@@ -328,14 +328,14 @@ def _extras(d: bytearray, game: str, forward: bool, no_tickets: bool = False) ->
 
 
 def _section_size(game: str) -> int:
-    """Size in memory: the code and, on 1.73, the resume part's data behind it, which the file leaves out."""
-    more = data(game).get("resume")
-    return more["offset"] + more["size"] if more else len(_section_blob(game, 0))
+    """Size in memory: the code and the resume part's data behind it, which the file leaves out."""
+    more = data(game)["resume"]
+    return more["offset"] + more["size"]
 
 
 def _section_blob(game: str, sec_rva: int) -> bytes:
     s = data(game)["section"]
-    more = data(game).get("resume", {"hex": "", "offset": 0, "fixups": []})
+    more = data(game)["resume"]
     blob = bytearray.fromhex(s["hex"])
     blob += b"\0" * (more["offset"] - len(blob)) + bytes.fromhex(more["hex"])
     base = sec_rva - ELF0_RVA

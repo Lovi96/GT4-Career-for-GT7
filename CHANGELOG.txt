@@ -2,6 +2,25 @@
   GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
 ================================================================================
 
+1.3.1  (28 December 2026)
+--------------------------------------------------------------------------------
+
+Everything from 1.3.0 now works on GT7 1.71, too
+
+* Endurance races save themselves every lap, and you can go on later.
+
+* They run for GT4's full length, no longer cut to four hours.
+
+* The GT4 Menu Converter (map and cursor) and the GT4 Music Converter work. You
+  have to decrypt and unpack your own GT4.VOL first, as on 1.73, except for
+  music from your own FLAC or MP3 files.
+
+All of this has only been checked outside the game on 1.71. What 1.71 itself
+doesn't have stays away: Autumn Ring, SUGO and some cars and liveries.
+
+On GT7 1.73 nothing changes.
+
+
 1.3.0  (28 December 2026)
 --------------------------------------------------------------------------------
 

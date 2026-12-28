@@ -131,7 +131,6 @@ def _special_races(s: dict) -> list[dict]:
 
 # installer options (set by configure_prizes before a build)
 PRIZE_SEED: str | None = None   # None = GT4 prize cars; any text = random prize cars, no duplicates
-SAVED_EVERY_LAP = True          # the endurance races can be stopped and gone on with (not on GT7 1.71, see gt4_171.py)
 HIDE_PRIZES = False             # keep the prize car out of race/book descriptions and Luca's offer
 
 
@@ -1391,7 +1390,7 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
             if not HIDE_PRIZES:
                 whole = "" if "clock" in rc and rc["clock"] else " for the whole series"
                 copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
-            if SAVED_EVERY_LAP and (rc.get("event") or "").startswith("en_"):
+            if (rc.get("event") or "").startswith("en_"):
                 copy_text += " Saved every lap: go on later with the same car."
         out.append(("EventDescription", f"{code}_Copy", _sophy_text(rc, copy_text, f" {SOPHY_LINE}")))
         out.append(("EventDescription", f"{code}_EventTarget", _sophy_text(rc, _rule_text(rc), " | Sophy AI")))

@@ -1,5 +1,6 @@
 /*
- * GT4 Menu Converter: the map of GT4's GT Mode in place of the island of GT7's World Map (GT7 1.73).
+ * GT4 Menu Converter: the map of GT4's GT Mode in place of the island of GT7's World Map.
+ * The addresses here are those of GT7 1.73; build_gt4_map.py has those of 1.71, too.
  *
  * The island is drawn by one widget as large as the screen, MapFace, a scene view. GT7 derives those from its picture
  * widget, so MapFace can hold a picture too, and has none. It gets the one the converter made from the player's own GT4

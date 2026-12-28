@@ -1,5 +1,6 @@
-# Entries of endurance_resume.c: the hooks in the game's code and the calls into it (GT7 1.73).
-# Built into the .gt4cc section at offset 0x2000 by build_endurance_resume_173.py, which fills in the game's addresses
+# Entries of endurance_resume.c: the hooks in the game's code and the calls into it (GT7 1.73
+# and 1.71; the addresses in the comments are those of 1.73).
+# Built into the .gt4cc section at offset 0x2000 by build_endurance_resume.py, which fills in the game's addresses
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"

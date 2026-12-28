@@ -1,4 +1,4 @@
-# Calls of gt4_music.c into the game (GT7 1.73). Built into the .gt4cc section by build_gt4_music_173.py, which fills in
+# Calls of gt4_music.c into the game (GT7 1.73 and 1.71). Built into the .gt4mu section by build_gt4_music.py, which fills in
 # the game's addresses (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"

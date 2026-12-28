@@ -193,6 +193,7 @@ def main() -> int:
         "hooks": hooks,
         "gp_preload": j71["gp_preload"],
         "extra_patches": extras,
+        "resume": j71["resume"],  # build_endurance_resume.py's
     }
     (DATA / "gt4_native_hook_171.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{len(hooks)} hooks, {len(sec['fixups'])} fixups, {len(extras)} patches")

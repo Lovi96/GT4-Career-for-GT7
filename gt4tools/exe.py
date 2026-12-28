@@ -1,8 +1,8 @@
 """Adds our own code to "Gran Turismo 7.exe" and takes it out again.
 
-Each converter has a data file with its code and the hooks into it, and a section of the exe of its own. It changes
-nothing but the hooks' bytes, all checked before, so the converters, GT4 Career and other mods can be installed and
-removed in any order.
+Each converter has a data file per version of the game, with its code and the hooks into it, and its own section of the
+exe. It changes nothing but the hooks' bytes, all checked before, so the converters, GT4 Career and other mods can be
+installed and removed in any order.
 
 Data file: "section" (its name), "game" (version), "hex" (the code), "size" (in memory, with the zeros behind the code),
 "symbols" (name: offset), "fixups" ([field, next instruction, target], for calls into the game) and "hooks" (va, orig_hex,
@@ -82,8 +82,9 @@ class _Pe:
 
 
 class ExeMod:
-    def __init__(self, data_file: Path):
-        self.j = json.loads(Path(data_file).read_text(encoding="utf-8"))
+    def __init__(self, *data_files: Path):
+        self.games = [json.loads(Path(f).read_text(encoding="utf-8")) for f in data_files]
+        self.j = self.games[0]  # that of the exe's version, once _state() has seen it
         self.name = self.j["section"].encode()
 
     def _hooks(self, rva: int) -> list[tuple[int, bytes, bytes]]:
@@ -102,6 +103,12 @@ class ExeMod:
         return bytes(code)
 
     def _state(self, d: bytearray) -> str:
+        for self.j in self.games:
+            if (state := self._state_of(d)) != "unsupported":
+                break
+        return state
+
+    def _state_of(self, d: bytearray) -> str:
         pe = _Pe(d)
         elf0 = pe.find(b".elf0")
         if elf0 is None:
@@ -128,8 +135,8 @@ class ExeMod:
         d = bytearray(Path(exe).read_bytes())
         state = self._state(d)
         if state == "unsupported":
-            raise RuntimeError(f"This needs GT7 {self.j['game']}, set up by RyGT. Your Gran Turismo 7.exe is another version, or "
-                               "another mod has changed the same places in it.\nNothing was changed in it.")
+            raise RuntimeError(f"This needs GT7 {' or '.join(j['game'] for j in self.games)}, set up by RyGT. Your Gran Turismo 7.exe "
+                               "is another version, or another mod has changed the same places in it.\nNothing was changed in it.")
         return d, state
 
     def install(self, exe: Path) -> bool:

@@ -75,7 +75,7 @@ def _explain(gt4: bool, songs: bool) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog="gt4music", description="GT4's music in the menus and races of GT7 1.73")
+    ap = argparse.ArgumentParser(prog="gt4music", description="GT4's music in the menus and races of GT7")
     ap.add_argument("--rygt", help="your RyGT folder")
     ap.add_argument("--gt4", help="the folder of your decrypted GT4, or one with GT4's songs as FLAC or MP3 files")
     ap.add_argument("--songs", help="with --gt4: a folder with GT4's songs as FLAC or MP3 files, too")
@@ -83,7 +83,7 @@ def main() -> int:
     args = ap.parse_args()
     print("=" * 72)
     print(f"  GT4 MUSIC CONVERTER  (v{__version__})")
-    print("  Gran Turismo 4's music in the menus and races of Gran Turismo 7 (1.73)")
+    print("  Gran Turismo 4's music in the menus and races of Gran Turismo 7")
     print("=" * 72 + "\n")
 
     interactive = is_interactive()
@@ -92,7 +92,8 @@ def main() -> int:
     print(f"RyGT folder: {rygt}\n")
     settings.set(rygt_dir=str(rygt))
     exe = rygt / EXE_NAME
-    mod = ExeMod(Path(__file__).parent / "data" / "gt4_music_173.json")
+    data_dir = Path(__file__).parent / "data"
+    mod = ExeMod(data_dir / "gt4_music_173.json", data_dir / "gt4_music_171.json")
     state = mod.state(exe)
     if state == "unsupported":
         mod.install(exe)  # says why not
