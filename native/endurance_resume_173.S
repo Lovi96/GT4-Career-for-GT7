@@ -1,0 +1,78 @@
+# Entries of endurance_resume.c: the hooks in the game's code and the calls into it (GT7 1.73).
+# Built into the .gt4cc section at offset 0x2000 by build_endurance_resume_173.py, which fills in the game's addresses
+# (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
+.intel_syntax noprefix
+.section .text.entry,"ax"
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start
+
+.macro GAME name
+.globl \name, \name\()_rel
+\name:
+  .byte 0xe9
+\name\()_rel:
+  .long 0
+.endm
+
+hook_phase:                     # call that turns "ready" into the next phase (RVA 0x385ad26); rbx = OfflineMode
+  sub rsp,8
+  call g_next_phase
+  mov rdi,rbx
+  call rs_phase
+  add rsp,8
+  ret
+
+hook_entry:                     # call that looks up a car's stored start (RVA 0x1d403b8): impl, car, int *grid
+  mov rax,[rdi+0x1ad0]
+  cmp dword ptr [rax+4],0x52345447  # our own mark; the Power Pack's races have none
+  jne g_stored_entry
+  jmp rs_entry
+
+hook_lap:                       # entry of OfflineMode's onVehicleLapCount (RVA 0x3859f90): this, slot, laps, flag
+  push rdi
+  push rsi
+  push rdx
+  push rcx
+  sub rsp,8
+  call rs_lap
+  add rsp,8
+  pop rcx
+  pop rdx
+  pop rsi
+  pop rdi
+  push rbp                      # the six bytes the jump replaced
+  mov rbp,rsp
+  push r15
+  jmp g_lap_rest
+
+hook_finish:                    # entry of OfflineMode's onVehicleFinish (RVA 0x385cca0): this, slot, all finished
+  push rdi
+  push rsi
+  push rdx
+  call rs_finish
+  pop rdx
+  pop rsi
+  pop rdi
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_finish_rest
+
+hook_race_start:                # call that reports a race start (RVA 0x385cbde): a resumed race costs no second day
+  cmp dword ptr [rip+rs_mode],0
+  je DAY_START
+  mov dword ptr [rip+DAY_PAID],1
+  jmp g_send_race_start
+
+GAME g_next_phase
+GAME g_stored_entry
+GAME g_lap_rest
+GAME g_finish_rest
+GAME g_send_race_start
+GAME g_params
+GAME g_set_restore
+GAME g_fill_entry
+GAME g_open
+GAME g_close
+GAME g_rename
+GAME g_read_all
+GAME g_write_all

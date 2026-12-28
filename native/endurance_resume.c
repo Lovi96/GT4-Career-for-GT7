@@ -1,0 +1,386 @@
+/*
+ * GT4 Career: save and resume for the endurance races.
+ *
+ * GT7 can restart a race from the middle (CompletedRaceInformation: laps, place and fuel of every car), but only its
+ * Power Pack uses that. This does the same for our own endurance races, with our own file:
+ *  - every time the player completes a lap, the race is written to gt4_resume.bin (one place per event);
+ *  - when that event is started again with the same car, the race goes on from there: rolling start in the order of
+ *    the last completed lap, everyone's laps and fuel, fresh tyres of the same type, the time of day, and the time or
+ *    laps that are left. Retry, or Start after leaving to the race's menu, does the same;
+ *  - finishing the race clears its place.
+ * Cars are loaded in their usual order; only their start places and the engine's restore data differ. Offsets into the
+ * game's objects are those of GT7 1.73.
+ */
+#include <stdint.h>
+
+#define U8(p, o)  (*(volatile uint8_t *)((char *)(p) + (o)))
+#define I16(p, o) (*(volatile int16_t *)((char *)(p) + (o)))
+#define U16(p, o) (*(volatile uint16_t *)((char *)(p) + (o)))
+#define I32(p, o) (*(volatile int32_t *)((char *)(p) + (o)))
+#define U32(p, o) (*(volatile uint32_t *)((char *)(p) + (o)))
+#define I64(p, o) (*(volatile int64_t *)((char *)(p) + (o)))
+#define F32(p, o) (*(volatile float *)((char *)(p) + (o)))
+#define F64(p, o) (*(volatile double *)((char *)(p) + (o)))
+#define PTR(p, o) (*(char *volatile *)((char *)(p) + (o)))
+
+#pragma GCC visibility push(hidden) /* everything is in our own section: no address tables */
+extern char *g_params(void);                                   /* the event's parameters */
+extern void  g_set_restore(char *race_mgr, void *info);        /* copies info, 0 clears */
+extern _Bool g_fill_entry(char *cars, int slot, void *entry);  /* tyre, wear, fuel ... of a car */
+extern int   g_open(const char *path, int flags, int mode);
+extern int   g_close(int fd);
+extern int   g_rename(const char *from, const char *to);
+extern int   g_read_all(int fd, void *buf, uint64_t len);
+extern int   g_write_all(int fd, const void *buf, uint64_t len);
+extern uint32_t GAME_DAY;
+
+#define MAGIC   0x52345447u /* "GT4R" */
+#define CARS    20
+#define PLACES  16
+#define ENTRY   0xa0
+#define SECTORS 16          /* the game's own limit */
+#define BY_TIME 1
+#define DAY     86400000    /* ms */
+
+typedef struct {
+    uint32_t label;    /* FNV-1a of the car's label */
+    int16_t  laps;     /* the lap it goes on with (1 = first lap) */
+    uint8_t  place;    /* 0 = first */
+    uint8_t  player;
+    uint8_t  tyre, wear, fuel, battery;
+    uint16_t pits, lead_laps;
+    uint8_t  start_place, pad[3];
+    int32_t  best;     /* best lap and sector times, as the game's score keeps them (-1 = none) */
+    int32_t  sector[2][SECTORS];
+} Car;
+
+typedef struct {
+    uint32_t event;    /* FNV-1a of the event code, 0 = empty */
+    uint32_t day;      /* calendar day: an older career's race is not resumed in a new one */
+    uint32_t cars;
+    int32_t  laps;     /* the player's lap, one more than are completed */
+    int32_t  elapsed;  /* ms of racing so far */
+    int32_t  daytime;  /* ms since midnight UTC: the game's clock */
+    int32_t  local;    /* and at the track: the event's Hour and Minute */
+    uint32_t weather[3];
+    uint32_t spare[2];
+    Car      car[CARS];
+} Race;
+
+typedef struct { uint32_t magic, size; Race race[PLACES]; } File;
+
+extern const uint32_t rs_events[PLACES];
+#pragma GCC visibility pop
+static const char PATH[] = "/data/gt7offline/gt4_resume.bin";
+static const char TMP[] = "/data/gt7offline/gt4_resume.tmp";
+
+uint32_t rs_mode;           /* the running race is a resumed one */
+static uint32_t cur_event;  /* event of the running race when it is one of ours */
+static int32_t  last_lap, base_ms, over; /* base_ms: racing time before this start */
+static Race     cur;        /* the race that is being resumed, cars in slot order */
+static File     file;
+static struct { uint32_t event; uint16_t minutes, new_minutes; uint8_t hour, minute, new_hour, new_minute;
+                int32_t day_ms, new_day_ms; int32_t grid[48]; } old;
+static char     info[0xc0] __attribute__((aligned(16)));
+static char     entries[CARS][ENTRY] __attribute__((aligned(16)));
+static int32_t  sectors[CARS][2][SECTORS];
+static uint16_t standings[CARS];
+
+static void copy(void *d, const void *s, uint32_t n) { __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) :: "memory"); }
+static void zero(void *d, uint32_t n) { __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(0) : "memory"); }
+
+/* FNV-1a of a std::string of the game (allocator, 16 byte buffer or pointer, length, capacity) */
+static uint32_t hash_str(char *s) {
+    uint32_t h = 2166136261u;
+    char *p = (uint64_t)I64(s, 0x20) >= 0x10 ? PTR(s, 8) : s + 8;
+    for (int64_t n = I64(s, 0x18); n > 0; n--) h = (h ^ (uint8_t)*p++) * 16777619u;
+    return h;
+}
+
+static uint32_t event_of(char *gp) {
+    char *ev = PTR(gp, 0x348);
+    uint32_t h = ev ? hash_str(ev + 8) : 0;
+    for (int i = 0; i < PLACES; i++)
+        if (rs_events[i] == h) return h;
+    return 0;
+}
+
+static char *holder_of(char *mode) { return PTR(PTR(PTR(mode, 0x30), 0x90), 0); }
+static char *org_of(char *mode) { return PTR(PTR(holder_of(mode), 0), 0); }
+static char *loader_of(char *mode) { return PTR(PTR(PTR(mode, 0x30), 0x18), 0); }
+static uint32_t car_count(char *loader) { return (uint32_t)((PTR(loader, 0x18) - PTR(loader, 0x10)) / 0x150); }
+
+/* the race's score of the first car (0x238 bytes each), 0 if it isn't the usual kind */
+static char *score_of(char *live) {
+    char *stub = (char *)g_params, *image = stub + 5 + I32(stub, 1) - 0x3b5b820, *score = PTR(live, 0x11b8);
+    if (!score || PTR(score, 0) != image + 0x592e198) return 0;
+    char *b = PTR(score, 8);
+    return PTR(b + 24 * (int64_t)I32(b, 0x14), 0x310);
+}
+
+static void read_file(void) {
+    int fd = g_open(PATH, 0, 0), ok = 0;
+    if (fd >= 0) {
+        ok = g_read_all(fd, &file, sizeof file) >= 0 && file.magic == MAGIC && file.size == sizeof file;
+        g_close(fd);
+    }
+    if (!ok) {
+        zero(&file, sizeof file);
+        file.magic = MAGIC;
+        file.size = sizeof file;
+    }
+}
+
+static void write_file(void) {
+    int fd = g_open(TMP, 0x601, 0777);
+    if (fd < 0) return;
+    int bad = g_write_all(fd, &file, sizeof file);
+    g_close(fd);
+    if (!bad) g_rename(TMP, PATH);
+}
+
+static Race *place_of(uint32_t event) {
+    for (int i = 0; i < PLACES; i++)
+        if (rs_events[i] == event) return &file.race[i];
+    return 0;
+}
+
+/* put the saved race into `cur`, its cars in the order they are loaded in now */
+static int load(uint32_t event, char *loader) {
+    read_file();
+    Race *r = place_of(event);
+    uint32_t n = car_count(loader), used = 0;
+    if (r->event != event || r->cars != n || n < 2 || n > CARS || r->laps < 2 || r->elapsed < 0 || r->day > GAME_DAY)
+        return 0;
+    cur = *r;
+    for (uint32_t s = 0; s < n; s++) {
+        char *rec = PTR(loader, 0x10) + s * 0x150;
+        uint32_t label = hash_str(rec), hit = n;
+        for (uint32_t k = 0; k < n; k++) {
+            const Car *c = &r->car[k];
+            if (used >> k & 1 || c->label != label || c->player != (U8(rec, 0x79) != 0) || c->place >= n) continue;
+            if (hit == n || k == s) hit = k;
+        }
+        if (hit == n) return 0; /* another car */
+        used |= 1u << hit;
+        cur.car[s] = r->car[hit];
+    }
+    return 1;
+}
+
+/* undo what resume() changed in the event's parameters */
+static void restore(char *gp, char *org, char *loader) {
+    char *race = PTR(gp, 0x378), *track = PTR(gp, 0x360);
+    if (old.event && old.event == event_of(gp)) {
+        if (U16(race, 0x34) == old.new_minutes && U8(track, 0x34) == old.new_hour && U8(track, 0x35) == old.new_minute) {
+            U16(race, 0x34) = old.minutes;
+            U8(track, 0x34) = old.hour;
+            U8(track, 0x35) = old.minute;
+        }
+        if (I32(org, 0x99e78) == old.new_day_ms) I32(org, 0x99e78) = old.day_ms;
+        uint32_t same = 0;
+        for (uint32_t k = 0; k < cur.cars; k++) same += I32(loader, 0x68 + 4 * k) == cur.car[k].place;
+        if (same == cur.cars) copy(loader + 0x68, old.grid, sizeof old.grid);
+    }
+    old.event = 0;
+}
+
+static void resume(char *gp, char *org, char *loader) {
+    char *race = PTR(gp, 0x378), *track = PTR(gp, 0x360);
+    old.event = cur.event;
+    old.minutes = U16(race, 0x34);
+    old.hour = U8(track, 0x34);
+    old.minute = U8(track, 0x35);
+    old.day_ms = I32(org, 0x99e78);
+    copy(old.grid, loader + 0x68, sizeof old.grid);
+    base_ms = cur.elapsed;
+    if (I32(race, 0x2c) == BY_TIME && old.minutes) {
+        int32_t left = (old.minutes * 60000 - cur.elapsed + 30000) / 60000; /* the game counts whole minutes */
+        if (left < 1) left = 1;
+        U16(race, 0x34) = (uint16_t)left;
+        base_ms = (old.minutes - left) * 60000;
+    }
+    U8(track, 0x34) = (uint8_t)(cur.local / 3600000);
+    U8(track, 0x35) = (uint8_t)(cur.local / 60000 % 60);
+    I32(org, 0x99e78) = cur.daytime;
+    old.new_minutes = U16(race, 0x34);
+    old.new_hour = U8(track, 0x34);
+    old.new_minute = U8(track, 0x35);
+    old.new_day_ms = cur.daytime;
+
+    zero(info, sizeof info);
+    zero(entries, sizeof entries);
+    for (uint32_t s = 0; s < cur.cars; s++) {
+        const Car *c = &cur.car[s];
+        char *e = entries[s];
+        I64(e, 0x38) = 0xf; /* capacity of the empty driver name */
+        U16(e, 0x42) = (uint16_t)c->laps;
+        U8(e, 0x44) = c->start_place;
+        U8(e, 0x45) = c->tyre;
+        U8(e, 0x46) = c->wear;
+        U8(e, 0x47) = c->fuel;
+        U8(e, 0x48) = c->battery;
+        U16(e, 0x4a) = c->pits;
+        U16(e, 0x4c) = c->lead_laps;
+        I32(e, 0x50) = c->best;
+        copy(sectors[s], c->sector, sizeof sectors[s]);
+        for (int k = 0; k < 2; k++) { /* the game reads one time per sector, without looking at the size */
+            PTR(e, 0x60 + 0x20 * k) = (char *)sectors[s][k];
+            PTR(e, 0x68 + 0x20 * k) = PTR(e, 0x70 + 0x20 * k) = (char *)(sectors[s][k] + SECTORS);
+        }
+        U8(e, 0x98) = U8(e, 0x99) = c->player;
+        U8(e, 0x9a) = 1;
+        standings[c->place] = (uint16_t)s;
+        I32(loader, 0x68 + 4 * s) = c->place;
+    }
+    U32(info, 0x04) = MAGIC; /* unused by the game: tells our races from the Power Pack's */
+    I64(info, 0x08) = (int64_t)cur.elapsed * 3;
+    I32(info, 0x10) = cur.elapsed;
+    I32(info, 0x14) = cur.laps;
+    for (int i = 0; i < 3; i++) U32(info, 0x68 + 4 * i) = cur.weather[i];
+    U8(info, 0x78) = 1;
+    PTR(info, 0x88) = entries[0];
+    PTR(info, 0x90) = PTR(info, 0x98) = entries[cur.cars];
+    PTR(info, 0xa8) = (char *)standings;
+    PTR(info, 0xb0) = PTR(info, 0xb8) = (char *)(standings + cur.cars);
+    g_set_restore(PTR(org, 0x2560), info);
+}
+
+/* a race (or practice, qualifying ...) is about to start; also after Retry */
+void rs_phase(char *mode) {
+    int32_t state = I32(mode, 0x1a4);
+    char *gp = g_params();
+    uint32_t event = state == 6 || state == 10 ? event_of(gp) : 0;
+    cur_event = event;
+    if (!event && !rs_mode && !old.event) return;
+    char *org = org_of(mode), *loader = loader_of(mode);
+    if (old.event) restore(gp, org, loader);
+    if (!event) {
+        if (rs_mode) g_set_restore(PTR(org, 0x2560), 0);
+        if (state == 6 || state == 10) rs_mode = 0;
+        return;
+    }
+    uint32_t was = rs_mode;
+    rs_mode = load(event, loader);
+    if (was && !rs_mode) g_set_restore(PTR(org, 0x2560), 0);
+    last_lap = 0;
+    base_ms = 0;
+    over = 0;
+    if (rs_mode) {
+        last_lap = cur.laps;
+        resume(gp, org, loader);
+    }
+}
+
+/* start place and stored state of a car when its race is resumed (the game itself puts slot k on place k) */
+char *rs_entry(char *impl, char *car, int32_t *grid) {
+    uint32_t slot = U32(car, 8);
+    if (slot >= cur.cars) slot = 0;
+    *grid = cur.car[slot].place;
+    return PTR(PTR(impl, 0x1ad0), 0x88) + slot * ENTRY;
+}
+
+static void clear_place(void) {
+    over = 1;
+    read_file();
+    Race *r = place_of(cur_event);
+    if (!r->event) return;
+    zero(r, sizeof *r);
+    write_file();
+}
+
+/* is the race over? `lap` is the leader's (1 = first lap), `now` ms since this start */
+static int at_end(char *race, int32_t lap, int32_t now) {
+    if (I32(race, 0x2c) == BY_TIME) return now >= U16(race, 0x34) * 60000; /* the minutes left at this start */
+    return lap > U16(race, 0x32);
+}
+
+/* any car has completed a lap */
+void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
+    (void)flag;
+    int32_t state = I32(mode, 0x1a4);
+    if (!cur_event || over || (state != 6 && state != 10) || slot != I32(holder_of(mode), 0x204)) return;
+    char *gp = g_params(), *race = PTR(gp, 0x378), *org = org_of(mode), *loader = loader_of(mode);
+    char *impl = PTR(PTR(org, 0x2560), 0x48), *live = PTR(impl, 0x1748), *recs = PTR(impl, 0x19b8);
+    float length = F32(PTR(impl, 0x1760), 0x180);
+    uint32_t n = car_count(loader);
+    if (n < 2 || n > CARS || (uint32_t)slot >= n || !(length > 100.0f)) return;
+
+    double at[CARS], first = -1e30;
+    for (uint32_t s = 0; s < n; s++) {
+        char *rec = recs + s * 0xad0;
+        int32_t c = I16(rec, 0x8e) ? I16(rec, 0x8e) : I32(rec, 0x84);
+        float v = F32(rec, 0x70);
+        if (s == (uint32_t)slot) { /* on the line: before or after the game has counted the lap */
+            if (v > length * 0.5f && laps != c) c++;
+            v = 0.0f;
+            laps = c;
+        }
+        at[s] = (double)c * length + v;
+        if (at[s] > first) first = at[s];
+    }
+    if (laps <= last_lap || laps < 2) return; /* the start line of a rolling start */
+    last_lap = laps;
+
+    int32_t down[CARS];
+    for (uint32_t s = 0; s < n; s++) down[s] = (int32_t)((first - at[s]) / length);
+    int32_t leader = laps + down[slot], now = I32(live, 0x30);
+    if (at_end(race, leader, now)) {
+        clear_place(); /* that was the last one */
+        return;
+    }
+
+    read_file();
+    Race *r = place_of(cur_event);
+    zero(r, sizeof *r);
+    r->event = cur_event;
+    r->day = GAME_DAY;
+    r->cars = n;
+    r->laps = laps;
+    r->elapsed = base_ms + (now > 0 ? now : 0);
+    char *track = PTR(gp, 0x360);
+    int32_t zone = (U8(track, 0x34) * 60 + U8(track, 0x35)) * 60000 - I32(org, 0x99e78); /* the start, local - UTC */
+    zone = ((zone + 2 * DAY + 450000) / 900000) * 900000; /* quarter hours; the event's time has no seconds */
+    r->daytime = ((int32_t)(F64(org, 0x99c38) * 1000.0) + DAY) % DAY;
+    r->local = (int32_t)(((int64_t)r->daytime + zone) % DAY);
+    for (int i = 0; i < 3; i++) r->weather[i] = U32(PTR(impl, 0x1ad0), 0x68 + 4 * i);
+    char *score = score_of(live);
+    static char e[ENTRY] __attribute__((aligned(16)));
+    for (uint32_t s = 0; s < n; s++) {
+        Car *c = &r->car[s];
+        uint32_t place = 0;
+        for (uint32_t k = 0; k < n; k++) place += at[k] > at[s] || (at[k] == at[s] && k < s);
+        zero(e, sizeof e);
+        if (!g_fill_entry(PTR(org, 0x2568), (int)s, e)) return;
+        c->label = hash_str(PTR(loader, 0x10) + s * 0x150);
+        c->laps = (int16_t)(leader - down[s]);
+        c->place = (uint8_t)place;
+        c->player = s == (uint32_t)slot;
+        c->tyre = U8(e, 0x45);
+        c->wear = U8(e, 0x46);
+        c->fuel = U8(e, 0x47);
+        c->battery = U8(e, 0x48);
+        c->best = -1;
+        for (int k = 0; k < SECTORS; k++) c->sector[0][k] = c->sector[1][k] = -1;
+        if (score) {
+            char *t = score + s * 0x238;
+            c->start_place = U8(t, 0x36);
+            c->pits = U16(t, 0x82);
+            c->lead_laps = U16(t, 0xac);
+            c->best = I32(t, 0x88);
+            copy(c->sector, t + 0x110, sizeof c->sector);
+        }
+    }
+    write_file();
+}
+
+/* a car has finished, or was taken out: only a race at its end loses its place */
+void rs_finish(char *mode, int32_t slot) {
+    int32_t state = I32(mode, 0x1a4), most = 0;
+    if (!cur_event || over || (state != 6 && state != 9 && state != 10) || slot != I32(holder_of(mode), 0x204)) return;
+    char *race = PTR(g_params(), 0x378), *impl = PTR(PTR(org_of(mode), 0x2560), 0x48), *recs = PTR(impl, 0x19b8);
+    uint32_t n = car_count(loader_of(mode));
+    for (uint32_t s = 0; s < n && s < CARS; s++)
+        if (I32(recs + s * 0xad0, 0x84) > most) most = I32(recs + s * 0xad0, 0x84);
+    if (at_end(race, most, I32(PTR(impl, 0x1748), 0x30))) clear_place();
+}

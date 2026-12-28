@@ -350,6 +350,12 @@ STATIC_UI_OVERRIDES: list[tuple[str, str, str]] = [
 RACE_BOOK_DESCRIPTION_KEYS = ("MB601", "MB623")
 RACE_BOOK_DESCRIPTION = "Finish 3rd or better in every race of the series to win the prize car."
 
+# Tags of the Power Pack's credit and roulette ticket rewards (PowerPackTags.dmsb)
+POWER_PACK_CREDIT_TAGS = ("1000万", "2500万", "5000万", "7500万", "1億")
+POWER_PACK_TICKET_TAGS = tuple(f"{n}スター・ルーレットチケット" for n in range(1, 7)) + tuple(
+    f"6スター・ルーレットチケット（{kind}）" for kind in ("エンジン", "パーツ", "クルマ"))
+POWER_PACK_CREDIT_LABEL = "10,000 Cr."
+
 
 def fnv1a_32(s: str) -> int:
     h = 2166136261
@@ -528,6 +534,7 @@ def build_gt4_text_bin(
     dms_dir: Path,
     gp_dir: Path,
     out_path: Path,
+    no_tickets: bool = False,
 ) -> dict[str, int]:
     """Generate `/data/gt7offline/gt4_text.bin` with all #2 & #4 RText overrides
     and #3 Event Target-PP table. Returns build statistics."""
@@ -550,6 +557,14 @@ def build_gt4_text_bin(
     # 2. Race book descriptions (page_hash=0 so they match in any Cafe text slot)
     for mb in RACE_BOOK_DESCRIPTION_KEYS:
         add_text("", f"QuestDetail_{mb}_Description_", RACE_BOOK_DESCRIPTION)
+
+    # Power Pack map: its credit rewards all pay the same (build_mod.level_power_pack_credits). GT7 names each
+    # reward with a tag that is also its text key; without tickets those pay credits too.
+    for amount in POWER_PACK_CREDIT_TAGS:
+        add_text("", f"powerpack_{amount}クレジット", POWER_PACK_CREDIT_LABEL)
+    if no_tickets:
+        for stars in POWER_PACK_TICKET_TAGS:
+            add_text("", f"powerpack_{stars}", POWER_PACK_CREDIT_LABEL)
 
     # 3. Scan locally extracted EventTable.dmsb + gp/*.json for ALL active WC & Championship events
     meta, raw = load_dms_dir(dms_dir)

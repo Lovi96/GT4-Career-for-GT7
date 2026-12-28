@@ -967,6 +967,7 @@ def transform_race_json(
 
 def build_gt4_gp_gpb(gp_dir: Path = GP_VANILLA_DIR, dms_dir: Path | None = None) -> tuple[bytes, dict[str, int]]:
     """Pack all 1,352 race events into the transformed GPB4 archive."""
+    from .gt4_events import POWER_PACK_PAY
     from .gt4_halls import build_race_json, race_by_stem
     hall_races = race_by_stem(dms_dir or gp_dir.parent / "dmsdata")
     manifest = json.loads((gp_dir / "_manifest.json").read_text(encoding="utf-8"))
@@ -1027,6 +1028,11 @@ def build_gt4_gp_gpb(gp_dir: Path = GP_VANILLA_DIR, dms_dir: Path | None = None)
                 autumn_ring=autumn_ring,
                 one_make_templates=one_make_templates,
             )
+            if stem in POWER_PACK_PAY:
+                pay = POWER_PACK_PAY[stem]
+                ep = data["GTParameter::EventParameter"]
+                ep["PrizeTable"] = list(pay) + [0] * (len(ep["PrizeTable"]) - len(pay))
+                flags["payout"] = 1
             if any(flags.values()):
                 totals["modified"] += 1
                 for k, v in flags.items():

@@ -131,6 +131,7 @@ def _special_races(s: dict) -> list[dict]:
 
 # installer options (set by configure_prizes before a build)
 PRIZE_SEED: str | None = None   # None = GT4 prize cars; any text = random prize cars, no duplicates
+SAVED_EVERY_LAP = True          # the endurance races can be stopped and gone on with (not on GT7 1.71, see gt4_171.py)
 HIDE_PRIZES = False             # keep the prize car out of race/book descriptions and Luca's offer
 
 
@@ -190,16 +191,19 @@ def random_licence_prizes() -> dict[str, str]:
     return dict(_RANDOM_LICENCE) if PRIZE_SEED is not None else {}
 
 
-@lru_cache(maxsize=1)
-def _car_pp() -> dict[str, float]:
-    """Stock PP of every AI car (gran-turismo.fandom.com; GT7's own tables don't hold it)."""
-    return json.loads((Path(__file__).with_name("data") / "gt7_car_pp.json").read_text(encoding="utf-8"))
+@lru_cache(maxsize=2)
+def _car_pp(intermediates: bool = False) -> dict[str, float]:
+    """Stock PP of every AI car (gran-turismo.fandom.com), or that of the wet races' cars on intermediates (the first
+    figure of GT7's own PerformanceInfo table, which has every car on every tyre; tyre 12 = intermediates)."""
+    name = "gt7_car_pp_wet.json" if intermediates else "gt7_car_pp.json"
+    return json.loads((Path(__file__).with_name("data") / name).read_text(encoding="utf-8"))
 
 
 def suggested_pp(race: dict) -> int:
-    """Stock PP of the fastest AI car on the grid, shown on the race screens and the
-    target the A-Spec points are counted from. race["pp"] stays the event's own level, which orders the Cafe books."""
-    return round(max(_car_pp()[c] for c in race["ai"]))
+    """Stock PP of the fastest AI car on the grid (in the wet races on its intermediates), shown on the race screens
+    and the target the A-Spec points are counted from. race["pp"] stays the event's own level, which orders the Cafe books."""
+    pp = _car_pp(race["ai_tyre"] == "RAIN_INTERMEDIATE")
+    return round(max(pp[c] for c in race["ai"]))
 
 
 @lru_cache(maxsize=1)
@@ -1062,7 +1066,8 @@ def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: st
     # four fastest go first. The grid doesn't follow the list (StackType Shuffle).
     label = lambda e: e.get("GTParameter::EntryParameter", e)["CarLabel"]
     lead = []
-    for car in sorted(seen, key=lambda c: -_car_pp()[c])[:4]:
+    pp = _car_pp(tyre == "RAIN_INTERMEDIATE")
+    for car in sorted(seen, key=lambda c: -pp[c])[:4]:
         lead.append(next(e for e in out if label(e) == car))
     return lead + [e for e in out if not any(e is x for x in lead)]
 
@@ -1123,18 +1128,21 @@ RAIN_MAIN_INDEX = [_curve(0.0, 3.47, -4.53, 3.47), _curve(0.1, 3.47, -4.53, 3.47
 RAIN_MAX_PRECIPITATION = [_curve(0.0, 8.0, 1.0, 32.0)]
 
 
-def _showers(seed: str) -> list[dict]:
+def _showers(seed: str, mins: float) -> list[dict]:
     """MainIndex curve of an endurance race: dry with three spells when rain can fall, laid out per race. The game's
     one roll per load still decides, so as many loads turn wet as everywhere else (n < -0.227): those get at
-    least two showers, the wetter of them (n < -0.35) all three. A lower roll also makes them longer."""
+    least two showers, the wetter of them (n < -0.35) all three. A lower roll also makes them longer.
+    A shower is 17-31 minutes in a race of four hours, 41-76 in one of 24."""
     import random
+    scale = min(1.0, (240 / mins) ** 0.5)
     rng = random.Random(f"showers:{seed}")
     deep = rng.randrange(3)  # the shower that needs the lower roll
     curve = [_curve(0.0, 1.5, 1.5, 1.5)]
     for k, (lo, hi) in enumerate(((0.05, 0.16), (0.36, 0.50), (0.68, 0.79))):
-        start, length = rng.uniform(lo, hi), rng.uniform(0.07, 0.13)  # 17-31 of 240 minutes, plus the edges
+        start, length = rng.uniform(lo, hi), scale * rng.uniform(0.07, 0.13)
         wet = 8 * (0.35 if k == deep else 0.2275)
-        for at, v in ((start - 0.03, None), (start, wet), (start + length, wet), (start + length + 0.03, None)):
+        edge = 0.03 * scale
+        for at, v in ((start - edge, None), (start, wet), (start + length, wet), (start + length + edge, None)):
             at = round(at, 3)
             curve.append(_curve(at, 1.5, 1.5, 1.5) if v is None else _curve(at, wet, wet - 8, wet))
     return curve + [_curve(1.0, 1.5, 1.5, 1.5)]
@@ -1155,7 +1163,7 @@ def _set_weather(data: dict, json_dir: Path, mins: float, showers: str | None = 
     if data["GTParameter::TrackParameter"]["CourseCode"] in RAIN_TRACKS:
         if not isinstance(sl, dict) or not any(sl.values()):
             sl = copy.deepcopy(donor["ScheduleList"])
-        sl["MainIndex"] = _showers(showers) if showers else copy.deepcopy(RAIN_MAIN_INDEX)
+        sl["MainIndex"] = _showers(showers, mins) if showers else copy.deepcopy(RAIN_MAIN_INDEX)
         sl["MaxPrecipitation"] = copy.deepcopy(RAIN_MAX_PRECIPITATION)
     else:
         sl = {k: copy.deepcopy(SUNNY_SCHEDULE.get(k, [])) for k in donor["ScheduleList"]}
@@ -1383,6 +1391,8 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
             if not HIDE_PRIZES:
                 whole = "" if "clock" in rc and rc["clock"] else " for the whole series"
                 copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
+            if SAVED_EVERY_LAP and (rc.get("event") or "").startswith("en_"):
+                copy_text += " Saved every lap: go on later with the same car."
         out.append(("EventDescription", f"{code}_Copy", _sophy_text(rc, copy_text, f" {SOPHY_LINE}")))
         out.append(("EventDescription", f"{code}_EventTarget", _sophy_text(rc, _rule_text(rc), " | Sophy AI")))
     meta, raw = _vanilla(str(dms_dir))

@@ -1023,9 +1023,9 @@ LATE_ONE_MAKES: list[dict] = [
 # All 16 GT4 endurance events: names, licences, pay, rules and AI tyres from GT4's own race data. Each is one race
 # and one book. They share the 1000 Miles! folder (the World Circuits screen has no free one) and come after every
 # other book and race, so those keep their event rows, Cafe quests and save progress.
-# Nothing runs longer than four hours: the 24-hour races keep their day and night by running the clock six times as
-# fast, Motegi 8h and Tsukuba 9h fit their daylight in the same way. Shorter races keep GT4's distance.
-_EN_24H = (16, 0, 6.0)   # start hour, minute, clock speed
+# All run for GT4's own time or distance, up to 24 hours: they are saved every lap (native/endurance_resume.c). GT7 1.71
+# has no such saving, so gt4_171.py keeps them at four hours there.
+_EN_24H = (16, 0, 1.0)   # start hour, minute, clock speed: as GT7's own 24-hour races
 _EN_DAY = (10, 0, 1.0)
 
 # GT4's JGTC and touring car field (Grand Valley, R246, Suzuka): the JGTC cars GT7 has, GT3 cars for the rest
@@ -1094,7 +1094,7 @@ ENDURANCE: list[dict] = [
        ["_155_v6ti_dtm_93", "r8_lms_15", "mercedes_amg_gt_gt3_16", "m3_gt2_11", "m6_gt3_walkenhorst_16",
         "_911_gt3_r_22", "gtr_nismo_gt3_18", "brz_rd_sport_21", "wrx_gt3m_xx", "atenza_sedan_gt3m_xx",
         "gr_supra_racing_concept_18", "rc_f_gt3_proto_16", "nsx_gt3m_xx", "amuse_s2000_gt1_turbo_xx", "tt_cup_16"],
-       *_R1, minutes=240, clock=_EN_24H,
+       *_R1, minutes=1440, clock=_EN_24H,
        note="GT4's only source of its fastest car, as here: the Red Bull X2014 is sold nowhere."),
     en("en_nur4h", "Nürburgring 4h", 3, T_ROAD_HIGH, 140, _EN_200,
        "chaparral_2j_race_70", "Chaparral 2D Race Car '67",
@@ -1104,30 +1104,30 @@ ENDURANCE: list[dict] = [
         "r34_gtr_v2_nur_02", "rx8_spirit_r_12", "mustang_gt_premium_fastback_15"], *_S1, minutes=240),
     en("en_suzuka1000", "Suzuka 1000 km", 3, T_GT3, 170, (350000, 130000, 70000, 60000, 30000, 10000),
        "v12_vantage_gt3_12", "Lister Storm V12 Race Car '99",
-       R("Suzuka"), "172 laps", AI_EN_GT, *_R2, minutes=240),
+       R("Suzuka", laps=172), "172 laps", AI_EN_GT, *_R2),
     en("en_motegi8h", "Motegi 8h", 2, T_ROAD_MID, 140, (120000, 60000, 50000, 40000, 15000, 7000),
        "nsx_gt4m_xx", "Honda NSX-R Prototype LM Road Car '02",
        R("Twin Ring Motegi Road", on=INTERLAGOS), "8 hours",
        ["nismo400r_95", "nismo_r34_gtr_z_05", "mines_r34_n1_base_06", "amemiya_fd3s_rx7_xx", "civic_r_97_rm",
         "rcr_civic_xx", "datsun_240z_fugu_z_xx", "roadster_89_rm", "levin_gt_tuned_xx", "trueno_gt_apex_shigeno_00",
         "lancer_evo6_tommi_gsr_scp_00", "sileighty_xx", "s2000_99", "integra_r_98", "fairlady_z_st_08"],
-       *_S1, minutes=240, clock=(9, 0, 2.0)),
+       *_S1, minutes=480, clock=(9, 0, 1.0)),
     en("en_tsukuba9h", "Tsukuba 9h", 1, T_ROAD_MID, 110, (150000, 70000, 55000, 45000, 20000, 9000),
        "penzoil_gtr_99", "Nissan CALSONIC SKYLINE GT-R '93",
        R("Tsukuba"), "9 hours",
        ["m3_97", "tts_coupe_09", "alpine_a110_prm_17", "clio_sport_v6_00", "impreza_wrx_sti_04", "wrx_sti_s_14",
         "lancer_evo8_mr_gsr_04", "nsx_r_02", "r34_gtr_v2_nur_02", "rx7_spiritr_a_02", "rx8_spirit_r_12", "supra_rz_97",
-        "fairlady_z_s_07", "tt_coupe_32_03", "z4_30i_03"], *_S1, minutes=240, clock=(9, 0, 2.25)),
+        "fairlady_z_s_07", "tt_coupe_32_03", "z4_30i_03"], *_S1, minutes=540, clock=(9, 0, 1.0)),
     en("en_sarthe24h_1", "Circuit de la Sarthe 24h I", 4, T_GT3, 215, (1200000, 500000, 300000, 150000, 120000, 100000),
        "r18_tdi_11", "Audi R8 Race Car '01",
-       R("Sarthe I"), "24 hours", AI_EN_LM, *_R1, minutes=240, clock=_EN_24H),
+       R("Sarthe I"), "24 hours", AI_EN_LM, *_R1, minutes=1440, clock=_EN_24H),
     en("en_sarthe24h_2", "Circuit de la Sarthe 24h II", 4, T_GT3, 225, (1000000, 400000, 250000, 120000, 100000, 80000),
        "_919_hybrid_16", "Bentley Speed 8 Race Car '03",
-       R("Sarthe II"), "24 hours", AI_EN_LM_OLD, *_R1, minutes=240, clock=_EN_24H),
+       R("Sarthe II"), "24 hours", AI_EN_LM_OLD, *_R1, minutes=1440, clock=_EN_24H),
     en("en_fuji1000", "Fuji 1000 km", 4, T_GT3, 190, (750000, 250000, 120000, 100000, 80000, 40000),
        "r92cp_92", "Nissan R92CP Race Car '92",
-       R("Fuji 80s/90s"), "228 laps", [c if c != "ford_gt_lm_sp2_04" else "gt40_mk4_race_67" for c in AI_EN_LM],
-       *_R2, minutes=240),
+       R("Fuji 80s/90s", laps=228), "228 laps", [c if c != "ford_gt_lm_sp2_04" else "gt40_mk4_race_67" for c in AI_EN_LM],
+       *_R2),
     en("en_infineon", "Infineon World Sports", 4, T_GT3, 175, (500000, 120000, 100000, 80000, 50000, 12000),
        "ford_gt_06_t", "Ford GT LM Race Car '02",
        R("Infineon (sports)", on=ROAD_ATLANTA), "165 minutes", AI_EN_LM, *_R2, minutes=165),
@@ -1139,3 +1139,35 @@ ENDURANCE: list[dict] = [
        "coronet_superbee_383_70", "Dodge Charger Super Bee 426 Hemi '71",
        R("New York", laps=58, on=WATKINS_GLEN), "76 laps", AI_EN_SUPER, *_S1),
 ]
+
+
+# Prize money of GT7's own Power Pack races: race id -> what the GT4 event closest to it paid
+def _pp(pay: tuple[int, ...], *races: int) -> dict[str, tuple[int, ...]]:
+    return {str(r): pay for r in races}
+
+
+_EN_PAY = {e["key"]: e["pay"] for e in ENDURANCE}
+POWER_PACK_PAY: dict[str, tuple[int, ...]] = {
+    **_pp(_T2500, 1012438, 1012788),                          # Baja bug: Beetle Cup
+    **_pp(_T3000, 1012421, 1012422),                          # AE86 N2: Japanese 80's Festival
+    **_pp(_T5000C, 1012418, 1012419, 1012786),                # Civic: Civic Race
+    **_pp(_T5000C, 1012463),                                  # Nordschleife tourists: Schwarzwald League A
+    **_pp(_T7500, 1012426, 1012427),                          # Kangoo: Megane Cup
+    **_pp(_T7500, 1012432, 1012433, 1012790),                 # Porsche Cup: Boxer Spirit
+    **_pp(_T7500, 1012792, 1012793),                          # JGTC 300: Japan Championship
+    **_pp(_T10K, 1012439, 1012440),                           # Trans Am: All American Championship
+    **_pp(_T10K, 1012435, 1012436),                           # Buick GNX: Stars & Stripes
+    **_pp(_T10K, 1012441, 1012442),                           # Corvette: Vette! Vette! Vette!
+    **_pp(_T10K, 1012443, 1012444, 1012452, 1012453),         # 70's touring cars, Le Mans Classic: World Classic
+    **_pp(_T10K, 1012448, 1012449),                           # historic rally: Special Conditions Normal
+    **_pp(_T10K, 1012454, 1012455, 1012456, 1012457, 1012459, 1012460),  # tuned FF, 300, 500 hp: Tuning Car GP
+    **_pp(_T15K, 1012428, 1012430, 1012657),                  # DTM
+    **_pp(_T15K, 1012423, 1012424),                           # JGTC 500: All Japan GT Championship
+    **_pp(_T20K, 1012461, 1013214),                           # tuned 1000 hp: Dream Car Championship
+    **_pp(_T20K, 1012446, 1012447, 1012789),                  # Group C: Like the Wind
+    **_pp(GT4_PAY["gt_world_championship"], 1012450, 1012787, 1012791),  # GT1, Gr.3: GT World Championship
+    **_pp(_EN_PAY["en_suzuka1000"], 1012425),                 # JGTC 500 Suzuka, 6 hours
+    **_pp(_EN_PAY["en_infineon"], 1012451),                   # GT1 Spa, 8 hours: Infineon World Sports
+    **_pp(_EN_PAY["en_sarthe24h_2"], 1012445),                # Group C Le Mans without chicanes, 24 hours
+    **_pp(_EN_PAY["en_nur24h"], 1012465),                     # Gr.3 Nurburgring, 24 hours
+}

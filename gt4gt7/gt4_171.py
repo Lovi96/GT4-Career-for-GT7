@@ -68,6 +68,18 @@ PICTURES = {
 T_ROAD_LOW = "1001015"   # Sunday Cup, Trial Mountain
 WET_DONOR = "1000054"    # licence test, Tsukuba in the wet
 
+# The endurance races can't be saved on 1.71, so none runs longer than four hours: event -> clock. The 24-hour races
+# keep their day and night by running it six times as fast, Motegi 8h and Tsukuba 9h fit their daylight the same way.
+FOUR_HOURS = {
+    "en_nur24h": (16, 0, 6.0), "en_sarthe24h_1": (16, 0, 6.0), "en_sarthe24h_2": (16, 0, 6.0),
+    "en_motegi8h": (9, 0, 2.0), "en_tsukuba9h": (9, 0, 2.25), "en_suzuka1000": (10, 0, 1.0), "en_fuji1000": (10, 0, 1.0),
+}
+FOUR_HOURS_LUCA = {
+    "en_nur24h": "Four hours here, but the clock runs a whole day and night. Learn the track before the sun goes down.",
+    "en_suzuka1000": "Four hours at Suzuka. Take care of the left front tyre in the long corners and it will take care of you.",
+    "en_sarthe24h_1": "A day and a night in four hours. Drive at a pace you can keep, and let the others have the accidents.",
+}
+
 RENAULT_4 = dict(
     name="4L Classics",
     hall="Renault One-Make",
@@ -117,6 +129,13 @@ def apply() -> None:
     renault.update(RENAULT_4)
     gt4_halls.TARGET_PP["2cv_classics"] = 190
     gt4_luca.LUCA["2cv_classics"] = RENAULT_4_LUCA
+    gt4_halls.SAVED_EVERY_LAP = False
+    for e in gt4_events.ENDURANCE:
+        if e["key"] in FOUR_HOURS:
+            e.update(mins=240, minutes=240, clock=FOUR_HOURS[e["key"]])
+            e["races"][0]["laps"] = None
+    for key, advice in FOUR_HOURS_LUCA.items():
+        gt4_luca.LUCA[key] = (gt4_luca.LUCA[key][0], advice)
 
     for (event, race), picture in pictures.items():
         tile_pictures.PICTURES[event][race - 1] = picture

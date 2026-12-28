@@ -376,7 +376,7 @@ LUCA: dict[str, tuple[str, str]] = {
     "en_nur24h": (
         "They've raced here around the clock since 1970: the Nordschleife and the Grand Prix track in one lap of 25 "
         "kilometres. In one lap you can have sunshine, fog and somebody's barbecue smoke.",
-        "Four hours here, but the clock runs a whole day and night. Learn the track before the sun goes down."),
+        "A whole day and night, and the dark comes sooner than you think. Learn the track before the sun goes down."),
     "en_nur4h": (
         "Jackie Stewart called it the Green Hell, and he won here in fog and rain by four minutes. The Ring does not "
         "forgive, and it does not remember who you are.",
@@ -384,7 +384,7 @@ LUCA: dict[str, tuple[str, str]] = {
     "en_suzuka1000": (
         "The Suzuka 1000 kilometres began in 1966, and for years they held it in the August heat. Drivers came back to "
         "the pits looking like they'd been swimming.",
-        "Four hours at Suzuka. Take care of the left front tyre in the long corners and it will take care of you."),
+        "Nearly six hours at Suzuka. Take care of the left front tyre in the long corners and it will take care of you."),
     "en_motegi8h": (
         "Motegi was too far to go, so this one is at Interlagos, where Brazil has held its thousand-mile race since "
         "1956. You go round the wrong way, against the clock. Your neck will tell you tomorrow.",
@@ -396,7 +396,7 @@ LUCA: dict[str, tuple[str, str]] = {
     "en_sarthe24h_1": (
         "They've been doing this since 1923. I went once, to watch for an hour, and came home two days later. The chicanes "
         "on the long straight came in 1990, and the cars simply learned to brake later.",
-        "A day and a night in four hours. Drive at a pace you can keep, and let the others have the accidents."),
+        "Twice around the clock. Drive at a pace you can keep, and let the others have the accidents."),
     "en_sarthe24h_2": (
         "Before 1990 the Mulsanne straight had no chicanes. Six kilometres, foot down. In 1988 somebody went past the "
         "speed trap at 405 kilometres an hour, and the car did not finish. They were very happy anyway.",

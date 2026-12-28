@@ -1,12 +1,12 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.2.0, for GT7 1.73 and 1.71 on RyGT
+  Version 1.3.0, for GT7 1.73 and 1.71 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
 hall is already open. Win the Sunday Cup, take your licences and work your way
-up to Formula GT and (twenty)four hours at Le Mans.
+up to Formula GT and twenty-four hours at Le Mans.
 
   111 event books  |  475 races  |  133 prize cars
   90 track layouts  |  16 endurance races
@@ -21,7 +21,7 @@ FEATURES
   GT4's data wherever GT7 has the track or the car.
 
 * All the big events. 1000 Miles!, All Japan GT, DTM, Formula GT, one-makes for
-  20 car makers, dirt and snow events, and endurance races of up to four hours.
+  20 car makers, dirt and snow events, and endurance races of up to 24 hours.
 
 * Used car dealer. 51 cars a week on a 100-week calendar, with up to 349,999 km
   on the clock, needing engine and chassis repairs.
@@ -36,6 +36,15 @@ FEATURES
 * Real strategy. Faster tyre wear and fuel use in the long events, and rain on
   the tracks that support it.
 
+* Stop an endurance race and go on later. It saves itself every lap: quit, or
+  close the game, and start it again with the same car. You keep your place,
+  laps and fuel and get fresh tyres. (GT7 1.73 only)
+
+* GT4's map and golden cursor in the menus, and GT4's music in the menus and
+  races, with two optional converters. They need your own GT4 with its GT4.VOL
+  unpacked, or for the music just your own FLAC or MP3 files: see OPTIONAL: THE
+  GT4 CONVERTERS below. (GT7 1.73 only)
+
 * A-Spec points. Win in a weaker car for more points like in GT4.
 
 * Randomizer. Random prize cars, hidden prizes and random dealers, all with a
@@ -46,6 +55,9 @@ FEATURES
 
 * No roulette tickets. The daily workout gives none, and the Cafe's Extra Menus
   pay 10,000 Cr instead. The installer lets you keep them if you want.
+
+* Power Pack at GT4 pay. If you own it, its races pay what the closest GT4
+  event did, and every credit reward on its map is 10,000 Cr.
 
 
 WHAT'S DIFFERENT FROM THE DEFAULT CAMPAIGN
@@ -98,6 +110,48 @@ Linux:     ./install.sh --rygt "/path/to/RyGT"
            (not tested with this version)
 
 
+OPTIONAL: THE GT4 CONVERTERS
+--------------------------------------------------------------------------------
+
+These bring more of GT4 into GT7 1.73. Each one works alone, with or without the
+career, and in any order.
+
+  !! YOU HAVE TO DECRYPT GT4.VOL YOURSELF FIRST !!
+
+  There are no pictures and no music of GT4 in this mod. The converters make
+  them on your PC from your own copy of GT4, and they can only do that once you
+  have decrypted and unpacked its GT4.VOL. Without that there is no GT4 map, no
+  GT4 cursor and no GT4 music. The one exception: the Music Converter also takes
+  GT4's songs as your own FLAC or MP3 files, without any GT4 files.
+
+  What needs what:
+    Map and cursor        the unpacked GT4.VOL
+    Menu and race music   the unpacked GT4.VOL, your FLAC/MP3 files, or both
+    The career            neither
+
+* GT4 Menu Converter.bat: GT4's map as the World Map, sliding along with the
+  place you choose, and GT4's golden arrow as the cursor in the menus.
+
+* GT4 Music Converter.bat: GT4's songs in the menus and races, going round as in
+  GT4 and as loud as GT7's own. The label and the Showcase show their names. You
+  can give it GT4's songs as FLAC or MP3 files, too, or only those. Where a song
+  is missing, GT7's own music plays. It takes a few minutes and up to 700 MB:
+  GT4 has its menu music only as notes and short instrument sounds, which the
+  PS2 plays live. The converter has to play and record every song first.
+
+Why GT4.VOL has to be unpacked: the GT4 disc holds the game's files in this one
+huge archive, compressed and encrypted, so the converters can't find anything in
+it. Unpack it with a GT4 VOL extractor. You need to do that only once: both
+converters use the same folder.
+
+Close the game and the launcher, run it, and drop your RyGT folder and your GT4
+folder into the window. It finds what it needs and only reads your GT4 files.
+Run it again to convert again or to remove it.
+
+Linux:     ./gt4-menu-converter.sh, ./gt4-music-converter.sh
+           (not tested with this version)
+
+
 GT7 1.73 OR 1.71?
 --------------------------------------------------------------------------------
 
@@ -110,6 +164,10 @@ the full one. 1.71 has no Autumn Ring, no SUGO and not every car, so there:
   Renault 4 for the 2CV, and the Civic Race pays the Garage RCR Civic.
 
 * 2CV Classics is a Renault 4 race, 4L Classics.
+
+* Endurance races can't be saved, so none is longer than four hours.
+
+* The two GT4 converters don't work.
 
 The 1.71 version has not been tried in the game yet. Bug reports are welcome!
 
@@ -128,13 +186,21 @@ TROUBLESHOOTING
   Start GT7 once so its shaders can compile, close it, then run:
   install.bat --timeout 240
 
+* A GT4 converter says that GT4 is still packed, or finds no map or music
+  It needs the folder with the unpacked files of GT4.VOL, not the disc image and
+  not GT4.VOL itself.
+
+* "gt4music.exe is missing" or can't be started
+  Some antivirus programs block it. Allow it there and unpack the zip again.
+
 * "Unsupported Gran Turismo 7.exe"
   The game isn't version 1.73 or 1.71 with RyGT's Offline mode profile, or
   another mod has changed it (uninstall that mod first). Nothing has been
   changed.
 
-Not every race has been driven yet, and the long endurance races are the least
-tested. Bug reports are welcome!
+Not every race has been driven yet. Saving and going on in an endurance race has
+been tried in the game, but none has been driven for its full new length yet.
+Bug reports are welcome!
 
 
 THANKS
@@ -146,4 +212,6 @@ used car dealer and week logic and the inspiration for this project!
 Fan project, not affiliated with Sony Interactive Entertainment or Polyphony
 Digital. The 34 dealer photos are edited from GT7's own pictures; apart from
 them it contains no game files. MIT License for everything else, see the LICENSE
-file.
+file. The Music Converter uses LibAtrac9 by Alex Barney (MIT License) and
+miniaudio by David Reid (public domain or MIT-0); their license texts are in
+gt4music/native/converter.

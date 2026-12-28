@@ -6,6 +6,9 @@ stub used during extraction. Our code and its state live in an appended PE secti
 executable has no room left inside .elf0. EXTRA_PATCHES below holds the plain byte patches for 1.73; the 1.71 ones are
 made from them by native/build_exe_171.py and sit in its data file.
 
+The 1.73 data also has a "resume" part (save and resume in the endurance races, native/endurance_resume.c): more code
+and hooks, behind the older code's data in the same section.
+
 Calls from our code into the game are stored as fixups (field offset, next instruction offset, target .elf0 address)
 and resolved against the section's address when it is added.
 """
@@ -25,6 +28,7 @@ from typing import Iterator
 DATA_DIR = Path(__file__).resolve().parent / "data"
 GAMES = ("1.73", "1.71")
 SECTION_NAME = b".gt4cc"
+OLD_SECTION_NAME = b".gt4old"
 SECTION_FLAGS = 0xE0000020  # code | execute | read | write
 REQUIREMENT = ("GT4 Career needs GT7 1.73 or 1.71, set up by RyGT with its Offline mode profile. If another mod has changed the "
                "exe, uninstall that mod first.")
@@ -84,9 +88,10 @@ class _Pe:
 def _elf_patches(game: str, sec_rva: int | None) -> list[Patch]:
     """Redirects and hooks."""
     j = data(game)
-    sym = j["section"]["symbols"]
+    more = j.get("resume", {"symbols": {}, "hooks": []})
+    sym = j["section"]["symbols"] | more["symbols"]
     out = [(r["va"], bytes.fromhex(r["orig_hex"]), bytes.fromhex(r["new_hex"])) for r in j["redirects"]]
-    for h in j["hooks"]:
+    for h in j["hooks"] + more["hooks"]:
         orig = bytes.fromhex(h["orig_hex"])
         if "new_hex" in h:
             new = bytes.fromhex(h["new_hex"])
@@ -322,11 +327,19 @@ def _extras(d: bytearray, game: str, forward: bool, no_tickets: bool = False) ->
     return changed
 
 
+def _section_size(game: str) -> int:
+    """Size in memory: the code and, on 1.73, the resume part's data behind it, which the file leaves out."""
+    more = data(game).get("resume")
+    return more["offset"] + more["size"] if more else len(_section_blob(game, 0))
+
+
 def _section_blob(game: str, sec_rva: int) -> bytes:
     s = data(game)["section"]
+    more = data(game).get("resume", {"hex": "", "offset": 0, "fixups": []})
     blob = bytearray.fromhex(s["hex"])
+    blob += b"\0" * (more["offset"] - len(blob)) + bytes.fromhex(more["hex"])
     base = sec_rva - ELF0_RVA
-    for field, nxt, target in s["fixups"]:
+    for field, nxt, target in s["fixups"] + more["fixups"]:
         struct.pack_into("<i", blob, field, target - (base + nxt))
     return bytes(blob)
 
@@ -352,10 +365,11 @@ def _state(d: bytearray, game: str) -> str:
         # Our hooks jump into our section, but it holds an older build of the caves (an
         # install from before a fix): apply rewrites the section in place.
         return "patched_older"
-    origs = [o for _, o, _ in _elf_patches(game, None)]
-    if len(want) == len(cur) and all(c in (w, o) for c, w, o in zip(cur, want, origs)):
-        return "patched_older"  # an install from before one of the hooks existed
-    return "unsupported"
+    for c, w, (va, o, _) in zip(cur, want, _elf_patches(game, None)):
+        into = va + 5 + struct.unpack_from("<i", c, 1)[0] + ELF0_RVA - sec[2] if len(c) >= 5 else -1
+        if c not in (w, o) and not (c[0] == w[0] and c[5:] == w[5:] and 0 <= into < sec[3]):
+            return "unsupported"
+    return "patched_older"  # an install from before one of the hooks existed, or with its code at another place
 
 
 def _identify(d: bytearray) -> tuple[str | None, str]:
@@ -436,12 +450,15 @@ def apply_exe_patch(exe_path: Path, bak_path: Path, no_tickets: bool = False) ->
     pe = _Pe(d)
     old = pe.ours()
     blob_len = len(_section_blob(game, 0))
-    if old is not None and old[3] >= blob_len:
+    if old is not None and old[3] >= _section_size(game) and old[5] >= blob_len:
         rva = old[2]
         d[old[4]:old[4] + blob_len] = _section_blob(game, rva)
         return _finish_apply(exe_path, d, pe, game, rva, no_tickets)
-    if old is not None:
-        raise RuntimeError("Unexpected .gt4cc section in Gran Turismo 7.exe. No files were modified.")
+    if old is not None:  # of an older build, too small for this one
+        if pe.sections()[-1][4] == old[4]:
+            _drop_last_section(d, pe)
+        else:  # another mod's section comes after it: it stays, unused
+            struct.pack_into("8s", d, old[0], OLD_SECTION_NAME)
     secs = pe.sections()
     sec_align, file_align = struct.unpack_from("<II", d, pe.opt + 32)
     size_of_headers = struct.unpack_from("<I", d, pe.opt + 60)[0]
@@ -457,10 +474,10 @@ def apply_exe_patch(exe_path: Path, bak_path: Path, no_tickets: bool = False) ->
     raw_size = _align(len(blob), file_align)
     d.extend(b"\0" * (raw_at - len(d)))
     d.extend(blob + b"\0" * (raw_size - len(blob)))
-    struct.pack_into("<8sIIIIIIHHI", d, new_hdr, SECTION_NAME, len(blob), rva,
+    struct.pack_into("<8sIIIIIIHHI", d, new_hdr, SECTION_NAME, _section_size(game), rva,
                      raw_size, raw_at, 0, 0, 0, 0, SECTION_FLAGS)
     struct.pack_into("<H", d, pe.nsec_at, len(secs) + 1)
-    struct.pack_into("<I", d, pe.opt + 56, _align(rva + len(blob), sec_align))  # SizeOfImage
+    struct.pack_into("<I", d, pe.opt + 56, _align(rva + _section_size(game), sec_align))  # SizeOfImage
     return _finish_apply(exe_path, d, pe, game, rva, no_tickets)
 
 

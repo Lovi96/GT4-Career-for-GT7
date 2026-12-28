@@ -886,11 +886,28 @@ def remove_roulette_tickets(raw: dict[str, bytes], meta: dict) -> int:
     return changed
 
 
+POWER_PACK_CREDITS = 10_000  # what every credit reward on the Power Pack's map pays
+
+
+def level_power_pack_credits(raw: dict[str, bytes], meta: dict) -> int:
+    """The Power Pack's credit rewards (100,000 to 1,000,000 Cr in GT7) all pay the same small sum."""
+    m = meta["CommonReward.dmsb"]
+    cr = DmsbTable.from_bytes("CommonReward.dmsb", raw["CommonReward.dmsb"], m["row_size"], m["str_offsets"])
+    changed = 0
+    for r in range(len(cr.rows)):
+        if cr.get_i32(r, 0x10) == 1 and cr.get_str(r, 0x08).startswith("PP_REWARD_CREDIT_"):  # 1 = credits
+            cr.set_i32(r, 0x14, POWER_PACK_CREDITS)
+            changed += 1
+    raw["CommonReward.dmsb"] = cr.to_bytes()
+    return changed
+
+
 def build_gt4_dms_gpb(
     dms_dir: Path = DMS_VANILLA_DIR, campaign: str = "menubook", skip_chores: bool = False,
     vanilla_shop: Path | None = None, no_tickets: bool = False,
 ) -> tuple[bytes, dict[str, int]]:
     raw, stats = build_gt4_dms_tables(dms_dir, campaign, skip_chores, vanilla_shop)
+    stats["power_pack_credits"] = level_power_pack_credits(raw, load_dms_dir(dms_dir)[0])
     if no_tickets:
         stats["tickets_removed"] = remove_roulette_tickets(raw, load_dms_dir(dms_dir)[0])
     prefix = dms_gpb_prefix(dms_dir)
@@ -962,7 +979,7 @@ def build_and_write_bundle(
             paths.weeks_dir, vanilla_catalog_path=vanilla_shop, is_173=paths.is_173, seed=used_seed,
             day1=used_day1,
         )
-        text_stats = build_gt4_text_bin(src_dms, src_gp, paths.text_bin)
+        text_stats = build_gt4_text_bin(src_dms, src_gp, paths.text_bin, no_tickets)
 
     return {
         "dms_size": len(gpb),
