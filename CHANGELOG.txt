@@ -2,6 +2,14 @@
   GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
 ================================================================================
 
+1.3.2  (29 December 2026)
+--------------------------------------------------------------------------------
+
+* The races play all of the race music now. In 150 of the 475 races, among them
+  the Sunday Cup and many other early ones, the same few songs came up again and
+  again, with GT7's own music and with GT4's.
+
+
 1.3.1  (28 December 2026)
 --------------------------------------------------------------------------------
 

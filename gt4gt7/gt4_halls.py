@@ -1288,6 +1288,11 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
     # prize money: GT4's own table for 1st..6th, nothing below (as in GT4)
     ep["PrizeTable"] = list(race["pay"]) + [0] * max(18, len(ep.get("PrizeTable") or []) - 6)
     ep["GameMode"] = "GTWorldChampionship" if race.get("championship") else "GTWorldRace"
+    # The template's own three to six race songs would come up in every race made from it. Without them the game
+    # picks from all of its race songs, as in most of its races. The jingles in the list stay.
+    if ep.get("MusicEventList"):
+        ep["MusicEventList"] = [m for m in ep["MusicEventList"]
+                                if m["GTParameter::MusicEvent"].get("Trigger") != "OnRaceStarted"]
     _set_ai_difficulty(data)
     return data
 

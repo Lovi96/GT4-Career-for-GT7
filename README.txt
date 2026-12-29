@@ -1,7 +1,7 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.3.1, for GT7 1.73 and 1.71 on RyGT
+  Version 1.3.2, for GT7 1.73 and 1.71 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
