@@ -32,7 +32,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_list_rest": 0x1847896, "g_cafe_quests": 0x3a5c3b0, "g_race_list": 0x3c252b0,
     "g_set_key": 0x1722de0, "g_set_text": 0x1722700, "g_insert_child": 0x177e6d0, "g_pack_alignment_y": 0x1764840,
     "g_lock_rest": 0x175e2a7, "g_set_sky": 0x20b7840, "g_score_rest": 0x368b8e6,
-    "g_words_rest": 0x1722c46, "g_car_name": 0x2b99f80, "g_free": 0x3fd49f0,
+    "g_words_rest": 0x1722c46, "g_clock_rest": 0x1cd3316, "g_car_name": 0x2b99f80, "g_free": 0x3fd49f0,
 }, "1.71": {
     "g_next_phase": 0x36d3420, "g_stored_entry": 0x1f7aa10,
     "g_lap_rest": 0x36cfea6, "g_finish_rest": 0x36d1e76, "g_send_race_start": 0x36ba030, "g_start_clock": 0x1f711a0,
@@ -41,7 +41,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_list_rest": 0x19a7e16, "g_cafe_quests": 0x382b9b0, "g_race_list": 0x3a0cd00,
     "g_set_key": 0x1886e30, "g_set_text": 0x1886a70, "g_insert_child": 0x18df580, "g_pack_alignment_y": 0x18c5dc0,
     "g_lock_rest": 0x18bf827, "g_set_sky": 0x238eb60, "g_score_rest": 0x1b8bc76,
-    "g_words_rest": 0x1886c96, "g_car_name": 0x1507b60, "g_free": 0x3d651d0,
+    "g_words_rest": 0x1886c96, "g_clock_rest": 0x1eb6c76, "g_car_name": 0x1507b60, "g_free": 0x3d651d0,
 }}
 HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_phase", 0x385ad26, "e835330000", "e8"),
@@ -56,6 +56,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_score", 0x368b8e0, "554889e54157", "e9"),
     ("hook_words", 0x1722c40, "554889e54157", "e9"),
     ("hook_green", 0x1d3148f, "e88c0c0400", "e8"),
+    ("hook_clock", 0x1cd3310, "554889e54157", "e9"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
@@ -69,6 +70,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_score", 0x1b8bc70, "554889e54157", "e9"),
     ("hook_words", 0x1886c90, "554889e54157", "e9"),
     ("hook_green", 0x1f2f3e7, "e8b41d0400", "e8"),
+    ("hook_clock", 0x1eb6c70, "554889e54157", "e9"),
 ]}
 
 

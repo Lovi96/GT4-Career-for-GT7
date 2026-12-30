@@ -83,6 +83,10 @@ FIXES
 * Fixed a bug that set the clock back to the start of the race when you went on
   with a saved one. The sun or the night is where you left it now.
 
+* Fixed a bug that started the weather all over again when you went on with a
+  saved race: you left in the rain and came back to a clear sky. The clouds and
+  the rain go on from where you left now.
+
 * Fixed a bug that left the road dry when you went on with a race saved in the
   rain, with everyone on wet tyres. The water and the puddles come back now, on
   and off the racing line. Races saved before this version still start dry.
@@ -90,7 +94,8 @@ FIXES
 * Fixed a bug that kept the lap timer at 0:00.000 for the whole first lap after
   loading a long race.
 * Fixed a bug that put lap times into the wrong rows of the lap table after
-  loading a long race.
+  loading a long race, or showed the same lap three times. The table also has
+  your last four laps from before the load now.
 
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.

@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -174,6 +174,23 @@ hook_words:                     # entry of what gives a text its words (RVA 0x17
   push r15
   jmp g_words_rest
 
+hook_clock:                     # entry of what sets the sky and the weather (RVA 0x1cd3310): organizer, race clock (ms), frame time (xmm0)
+  push rdi
+  push rsi
+  sub rsp,8
+  movss [rsp],xmm0
+  call rs_clock
+  movss xmm0,[rsp]
+  add rsp,8
+  pop rsi
+  pop rdi
+  add rsi,rax
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_clock_rest
+
+GAME g_clock_rest
 GAME g_next_phase
 GAME g_stored_entry
 GAME g_lap_rest

@@ -44,8 +44,8 @@ FEATURES
 
 * Stop a long race and go on later. The endurance races, 1000 Miles! and Formula
   GT save themselves every lap: quit, or close the game, and start the race
-  again with the same car. You keep your place, laps and fuel and get fresh
-  tyres.
+  again with the same car. You keep your place, laps, fuel and tyre wear, and
+  the time of day, the weather and the wet road are as you left them.
 
 * GT4's map and golden cursor in the menus, and GT4's music in the menus and
   races, with two optional converters. They need your own GT4 with its GT4.VOL
