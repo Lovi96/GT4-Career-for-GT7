@@ -218,8 +218,8 @@ yet. Bug reports are welcome!
 THANKS
 --------------------------------------------------------------------------------
 
-Special thanks to Ric for providing a very good base to start on, most of the
-used car dealer and week logic and the inspiration for this project!
+Special thanks to Ric for providing a solid foundation to build upon, most of
+the used car dealer and week logic and the inspiration for this project!
 
 Fan project, not affiliated with Sony Interactive Entertainment or Polyphony
 Digital. The 34 dealer photos and the 12 RX-8 icons are edited from GT7's own

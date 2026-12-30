@@ -325,7 +325,7 @@ def cmd_install(args: argparse.Namespace) -> int:
             print(f"Used Car Dealer + Legend Cars seed used: {used_seed}")
         if prize_seed is not None or used_seed is not None:
             print()
-    print("Special thanks to Ric for providing a very good base to start on!")
+    print("Special thanks to Ric for providing a solid foundation to build upon!")
     return 0
 
 
