@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -149,6 +149,21 @@ hook_score:                     # entry of what enters a passed line in the scor
 1:
   ret
 
+hook_words:                     # entry of what gives a text its words (RVA 0x1722c40): text, std::string
+  push rdi
+  push rsi
+  sub rsp,8
+  call 1f
+  add rsp,8
+  pop rsi
+  pop rdi
+  jmp bj_title
+1:
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_words_rest
+
 GAME g_next_phase
 GAME g_stored_entry
 GAME g_lap_rest
@@ -172,3 +187,6 @@ GAME g_pack_alignment_y
 GAME g_lock_rest
 GAME g_set_sky
 GAME g_score_rest
+GAME g_words_rest
+GAME g_car_name
+GAME g_free

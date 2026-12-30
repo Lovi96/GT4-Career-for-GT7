@@ -29,6 +29,12 @@ NEW
   goes on with a rolling one. Endurance races you have already saved keep
   working.
 
+* New! See your saved race on its page. Every race that can be saved says so at
+  the top, next to the suggested PP: "Race already in progress: Superbird '70,
+  14 laps left", the hours and minutes left if it goes by time, or "No Mid-Race
+  Save present". Behind a long race name, the car and what is left get a line
+  of their own.
+
 * New! The long races have rules: all 16 endurance races, 1000 Miles! and
   Formula GT.
   - Cutting a corner costs a small time penalty, which you serve at the track's
@@ -76,6 +82,10 @@ FIXES
 
 * Fixed a bug that set the clock back to the start of the race when you went on
   with a saved one. The sun or the night is where you left it now.
+
+* Fixed a bug that left the road dry when you went on with a race saved in the
+  rain, with everyone on wet tyres. The water and the puddles come back now, on
+  and off the racing line. Races saved before this version still start dry.
 
 * Fixed a bug that could put the same lap into the lap table of a long race
   twice, so every later lap time stood in the wrong row.

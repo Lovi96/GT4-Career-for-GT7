@@ -17,6 +17,9 @@
  * scripts may ask for the races of several tracks, so the lists of all tracks are kept, and the logo on the screen tells
  * which one is shown. Its note is the label of a button that GT7 never shows there (Quick Race).
  *
+ * The page of a race that endurance_resume.c saves also says, behind its name and suggested PP, whether there is a saved
+ * one: its words go into the subtitle of the page's unused Sport Mode header, which moves there.
+ *
  * Widget: name, parent, next one beside it, first child, place, size, state (bit 30 = visible).
  */
 #include <stdint.h>
@@ -44,6 +47,8 @@
 #define SIZE     (WIDGET + 0xe0)
 #define OPACITY  (WIDGET + 0xe8)
 #define CHILDREN (WIDGET + 0x2e0) /* a list: +0x10 its first */
+#define PAGE     (WIDGET + 0x78)
+#define PACKING  (STATE + (WIDGET ? 0x1c : 0x20)) /* how its page places it: +0x18 alignment, +0x20 margins, +0x28 flags */
 #define UPRIGHT  (LIST + 0x3d0) /* the list's direction: 0 = left to right */
 #define STEP_MIN (LIST + 0x3dc) /* steps of one key press, and while it is held */
 #define STEP_MAX (LIST + 0x3e0)
@@ -62,6 +67,7 @@
 extern int bj_list_key(char *list, void *page, char *event); /* the game's own handler */
 extern void g_insert_child(char *children, void *page, char *widget, char *before); /* takes it from its old parent */
 extern void g_set_text(char *text, const char *words);
+extern int rs_note(const char *title, uint64_t len, char *words); /* endurance_resume.c: length of the words, 0 = not such a race */
 extern void g_pack_alignment_y(char *widget, float y); /* 0 = at the top of its page, 1 = at the bottom */
 
 static uint8_t category[2][BOOKS]; /* [archive][place in the list] */
@@ -233,4 +239,46 @@ int bj_key(char *list, void *page, char *event) {
     I32(list, STEP_MIN) = least;
     I32(list, STEP_MAX) = most;
     return done;
+}
+
+/* after any text of the game has got its words: is it the title on a race's page? */
+void bj_title(char *title, char *words) {
+    char *w = title, *line = PTR(title, PARENT), *event = line ? PTR(line, PARENT) : 0, text[160];
+    if (!same(PTR(w, NAME), "Title"))
+        return;
+    for (int k = 0; k < 3; k++)
+        if (!(w = PTR(w, PARENT)) || !same(PTR(w, NAME), k ? k == 1 ? "Event" : "GTWorld" : "HBox"))
+            return;
+    char *note = child(line, "SubTitle"), *from;
+    if (!note)
+        note = child(event, "SubTitle");
+    uint64_t len = *(uint64_t *)(words + 0x18);
+    int n = rs_note(*(uint64_t *)(words + 0x20) >= 16 ? PTR(words, 8) : words + 8, len, text);
+    if (!n) {
+        if (note)
+            g_set_text(note, "");
+        return;
+    }
+    if (!note && !(note = child(child(child(PTR(w, PARENT), "SportMode"), "Event"), "SubTitle")))
+        return;
+    /* behind the suggested PP, or a line of its own below, if that would run into "Your Record" (about 9 and 12 px a letter) */
+    int fits = n * 9 + (int)len * 12 <= 840;
+    char *to = fits ? line : event, *before = fits ? 0 : child(event, "Description");
+    if (PTR(note, PARENT) != to && (from = fits ? title : before)) {
+        I32(note, ALIGN) = I32(title, ALIGN);
+        I32(note, ENABLED) |= 1;
+        I32(note, STATE) |= 1 << 30;
+        char *rules = PTR(note, PACKING), *pp = child(line, "RecommendedPP");
+        if (rules && (from = PTR(from, PACKING))) {
+            for (int k = 0x18; k < 0x2a; k++) /* placed like its new neighbour */
+                U8(rules, k) = U8(from, k);
+            if (fits && pp && (rules = PTR(pp, PACKING))) /* and the PP takes no more room than it needs */
+                I32(rules, 0x28) = (I32(rules, 0x28) & ~0x140) | (I32(from, 0x28) & 0x140);
+        }
+        /* a page that is up already takes it in at once, one that is being set up does so by itself */
+        g_insert_child(to + CHILDREN, U8(to, ENABLED) & 0x80 ? PTR(to, PAGE) : 0, note, before);
+        if (fits)
+            g_pack_alignment_y(note, 0.5f);
+    }
+    g_set_text(note, text);
 }
