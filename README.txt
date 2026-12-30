@@ -1,14 +1,14 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.3.2, for GT7 1.73 and 1.71 on RyGT
+  Version 1.4.0, for GT7 1.73 and 1.71 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
 hall is already open. Win the Sunday Cup, take your licences and work your way
 up to Formula GT and twenty-four hours at Le Mans.
 
-  111 event books  |  475 races  |  133 prize cars
+  133 event books  |  475 races  |  133 prize cars
   90 track layouts  |  16 endurance races
 
 
@@ -23,6 +23,12 @@ FEATURES
 * All the big events. 1000 Miles!, All Japan GT, DTM, Formula GT, one-makes for
   20 car makers, dirt and snow events, and endurance races of up to 24 hours.
 
+* GT4's time of day. The sun stands as high as it did on that track in GT4:
+  Route 5 is raced at night, Hong Kong and Seattle in the evening sun.
+
+* Quick menu books. L1 and R1 jump to the previous and next category in the
+  Cafe's list of menu books and in its archive.
+
 * Used car dealer. 51 cars a week on a 100-week calendar, with up to 349,999 km
   on the clock, needing engine and chassis repairs.
 
@@ -36,9 +42,10 @@ FEATURES
 * Real strategy. Faster tyre wear and fuel use in the long events, and rain on
   the tracks that support it.
 
-* Stop an endurance race and go on later. It saves itself every lap: quit, or
-  close the game, and start it again with the same car. You keep your place,
-  laps and fuel and get fresh tyres.
+* Stop a long race and go on later. The endurance races, 1000 Miles! and Formula
+  GT save themselves every lap: quit, or close the game, and start the race
+  again with the same car. You keep your place, laps and fuel and get fresh
+  tyres.
 
 * GT4's map and golden cursor in the menus, and GT4's music in the menus and
   races, with two optional converters. They need your own GT4 with its GT4.VOL
@@ -55,6 +62,9 @@ FEATURES
 
 * No roulette tickets. The daily workout gives none, and the Cafe's Extra Menus
   pay 10,000 Cr instead. The installer lets you keep them if you want.
+
+* Missions at GT4 pay. The ones GT4 had pay the same as there, and the rest
+  follows the same idea.
 
 * Power Pack at GT4 pay. If you own it, its races pay what the closest GT4
   event did, and every credit reward on its map is 10,000 Cr.
@@ -211,8 +221,8 @@ Special thanks to Ric for providing a very good base to start on, most of the
 used car dealer and week logic and the inspiration for this project!
 
 Fan project, not affiliated with Sony Interactive Entertainment or Polyphony
-Digital. The 34 dealer photos are edited from GT7's own pictures; apart from
-them it contains no game files. MIT License for everything else, see the LICENSE
-file. The Music Converter uses LibAtrac9 by Alex Barney (MIT License) and
-miniaudio by David Reid (public domain or MIT-0); their license texts are in
-gt4music/native/converter.
+Digital. The 34 dealer photos and the 12 RX-8 icons are edited from GT7's own
+pictures; apart from them it contains no game files. MIT License for everything
+else, see the LICENSE file. The Music Converter uses LibAtrac9 by Alex Barney
+(MIT License) and miniaudio by David Reid (public domain or MIT-0); their
+license texts are in gt4music/native/converter.

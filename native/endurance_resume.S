@@ -1,10 +1,10 @@
-# Entries of endurance_resume.c: the hooks in the game's code and the calls into it (GT7 1.73
+# Entries of endurance_resume.c and book_jumps.c: the hooks in the game's code and the calls into it (GT7 1.73
 # and 1.71; the addresses in the comments are those of 1.73).
-# Built into the .gt4cc section at offset 0x2000 by build_endurance_resume.py, which fills in the game's addresses
+# Built into the .gt4cc section at offset 0x1f00 by build_endurance_resume.py, which fills in the game's addresses
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_list_key, bj_list_key, hook_text
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -64,6 +64,42 @@ hook_race_start:                # call that reports a race start (RVA 0x385cbde)
   mov dword ptr [rip+DAY_PAID],1
   jmp g_send_race_start
 
+hook_quests:                    # the scripts' call of GetCafeQuests (RVA 0x216e39): map in rsi, three flags behind it
+  push rsi
+  push rdx
+  push rcx
+  push r8
+  sub rsp,8
+  call g_cafe_quests
+  add rsp,8
+  pop rcx
+  pop rdx
+  pop rsi
+  pop rdi
+  push rax
+  call bj_quests
+  pop rax
+  ret
+
+hook_list_key:                  # entry of MListBox's key handler (RVA 0x1847890): this, page, event
+  jmp bj_key
+
+bj_list_key:                    # the handler itself
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_list_rest
+
+hook_text:                      # call that looks a text's words up while a page is set up (RVA 0x171cf97): this, name of the words
+  push rdi
+  push rsi
+  sub rsp,8
+  call g_set_key
+  add rsp,8
+  pop rsi
+  pop rdi
+  jmp bj_text
+
 GAME g_next_phase
 GAME g_stored_entry
 GAME g_lap_rest
@@ -77,3 +113,8 @@ GAME g_close
 GAME g_rename
 GAME g_read_all
 GAME g_write_all
+GAME g_list_rest
+GAME g_cafe_quests
+GAME g_set_key
+GAME g_set_text
+GAME g_insert_child

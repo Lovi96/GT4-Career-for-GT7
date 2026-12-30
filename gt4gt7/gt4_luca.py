@@ -46,7 +46,7 @@ LUCA: dict[str, tuple[str, str]] = {
     "tuning_gp": (
         "A factory builds a car that suits everybody. A tuner builds one that suits nobody but its driver, and then "
         "starts again. In every small workshop there's someone who is sure the next version will be the good one.",
-        "No tyre limits in this one. Bring the most dialled-in tuner car you have and show what it can do."),
+        "Any car may enter, on any tyres. Take one off the street, tune it your way, and show the big names what it can do."),
     "na_sport": (
         "Without a turbo an engine has only one way to make more power, and that's to breathe better and spin faster. "
         "It answers your foot at once, and it sings while doing it. The purists have a point.",
@@ -203,7 +203,7 @@ LUCA: dict[str, tuple[str, str]] = {
     "capri": (
         "Lemon trees, blue water and a road that was built for donkeys. People come here to slow down. You're the "
         "exception, so enjoy the view for me, but only on the straights.",
-        "Watch the corners, not the sea. Three difficulties, two directions each, all on tarmac."),
+        "Watch the corners, not the sea. It's all tarmac, once in each direction."),
     "george_v": (
         "Avenue George V is where Paris keeps its grand hotels. On an ordinary day you'd wait an hour in traffic "
         "here. Today there's nobody in your way, except the kerbs.",
@@ -240,6 +240,94 @@ LUCA: dict[str, tuple[str, str]] = {
         "Chamonix hosted the first Winter Olympics in 1924, and people have been sliding down this valley ever since. "
         "Now it's your turn. Look where you want to go, and not at the snowbank.",
         "Long straights on ice mean huge braking zones. Lift early and let the car settle."),
+    "umbria_normal": (
+        "Last time you met the walls. Now come the drivers who know every one of them by name. The bakery opens at "
+        "five, by the way, and the baker says the first car past his window gets a free cornetto.",
+        "The cars are quicker now, but the streets are just as narrow. Brake early and win it on the way out."),
+    "umbria_hard": (
+        "These are proper rally cars, built for special stages and not for shopping streets. The whole village has "
+        "come out to watch. The priest moved the evening mass, and he never does that.",
+        "Nobody gives you room here, so take it where it's offered. One clean pass beats three brave ones."),
+    "capri_normal": (
+        "The road hangs on the cliff like washing on a line. Bus drivers fold in their mirrors here and still finish "
+        "their coffee on the way down. Try to look half as relaxed.",
+        "The blind corners are the same for everybody. Learn which ones open up, and use them."),
+    "capri_hard": (
+        "The fastest rally cars of three decades, on a road where two scooters can hardly pass. Somebody thought this "
+        "was a good idea, and I have to admit that it sounds wonderful from the terrace.",
+        "All that power is only useful when the car points straight. Get it straight early, and go."),
+    "george_v_normal": (
+        "Paris sleeps, or it tries to. The hotel guests have complained about the noise, and then they came down in "
+        "their slippers to watch. Even the doorman has picked a favourite.",
+        "Everybody brakes late in Paris. Brake a little earlier, and be the first one back on the power."),
+    "george_v_hard": (
+        "A city block at night, and rally cars that spit fire when they change down. There's nothing quite like it. "
+        "The Eiffel Tower is just behind those roofs, but you won't have time to see it.",
+        "Short straights, hard stops. Keep the car calm under braking and the rest will follow."),
+    "tsukuba_wet_normal": (
+        "Proper racing cars this time, and the rain hasn't stopped. The marshals have been standing in it since "
+        "morning with their flags. Give them a wave on your last lap, they've earned it.",
+        "Racing tyres need heat, even in the rain. Build up to it, and stay away from the puddles."),
+    "tsukuba_wet_hard": (
+        "GT3 cars on two kilometres of wet asphalt. It's like dancing in a telephone box, with the lights off. On "
+        "days like this a race is won by whoever is patient for the longest.",
+        "There's no room and no grip, so don't hurry the throttle. Let the others make the mistakes."),
+    "grand_canyon_normal": (
+        "The dust from the car in front is the first thing you'll learn about today. The second is that a big drop "
+        "doesn't care how good your qualifying was. Lovely sunset, though.",
+        "Hang back out of the dust, look for the clean line, and pass where you can see."),
+    "grand_canyon_hard": (
+        "Once upon a time cars like these were called too fast for the forests. So people took them to the desert, "
+        "where there's nothing to hit but the scenery. There's quite a lot of scenery.",
+        "Turn in early, let the back come round, and stay on the power. Half measures don't work on gravel."),
+    "swiss_alps_normal": (
+        "The milk lorry has been asked to stay at home this morning. The farmer isn't happy, but his son is racing, "
+        "so he's brought a folding chair and a very large bell.",
+        "Up here every crest hides something. Keep the car straight over the top."),
+    "swiss_alps_hard": (
+        "Thin air, deep gravel and cars that were born for exactly this. The cows have seen it all before and won't "
+        "even look up. The rest of the valley will be talking about it for a year.",
+        "Be brave uphill and careful downhill. The mountain always gets the last word."),
+    "tahiti_normal": (
+        "You found your way out once, so they've sent faster people in after you. Somebody has moved the fallen "
+        "coconuts to the side of the road. Most of them, anyway.",
+        "By now you know the maze, so drive it from memory. The faster cars still have to turn."),
+    "tahiti_hard": (
+        "The islanders have hung up lanterns and brought food for three days. When the big rally cars come through, "
+        "the birds all leave the trees at once. You'll hear why.",
+        "Power gets you lost faster. Pick your corners, and never lift twice for the same one."),
+    "yosemite_1_normal": (
+        "The park rangers have put up new signs: slow down for deer. They made an exception for today, and the deer "
+        "were told in advance. The dust takes until evening to settle.",
+        "On a trail this short, the first corner is half the race. Be there early."),
+    "yosemite_1_hard": (
+        "The whole trail takes less time than it takes me to pour an espresso, and these cars make it feel shorter "
+        "still. Don't blink. If you must blink, do it on the straight.",
+        "There's no time to recover from a mistake here, so don't make the first one."),
+    "yosemite_2_normal": (
+        "The ruts are deeper now. Everyone who came through before you has left a groove in the road, and every "
+        "groove goes to a slightly different place. Choose carefully.",
+        "Follow the ruts when they help, and cross them quickly when they don't."),
+    "yosemite_2_hard": (
+        "At this end of the valley it's only trees, granite and the echo of engines. Campers have complained that it "
+        "scares the bears. The bears haven't complained at all.",
+        "The surface gets worse with every lap. Leave a little in reserve for the end."),
+    "whistler_normal": (
+        "The ice has been polished by everybody who slid over it before you. The hot chocolate is still warm, but the "
+        "seats closest to the barrier are mysteriously empty.",
+        "Studs or not, the ice decides. Slow hands, soft feet, and start turning before you need to."),
+    "whistler_hard": (
+        "Big engines on a frozen pond. If you had told my grandmother about this she would have locked the garage. "
+        "The spectators count the pirouettes, so try not to give them any.",
+        "Let the engine pull, don't let it push. The quietest car on the ice is usually the fastest."),
+    "chamonix_normal": (
+        "The snow ploughs were out at four this morning, and by eight the road was white again. The locals call that "
+        "good weather. They also put chains on to fetch the newspaper.",
+        "Find the snow with some grip in it, away from the polished ice. It's rarely the shortest way."),
+    "chamonix_hard": (
+        "Mont Blanc is looking down at you, and so is half the town. Drivers have come here for a hundred years to "
+        "learn respect, and they all learned it at the same corner. You'll know which one.",
+        "It's fast, it's white and it doesn't forgive. Trust your eyes more than your brakes."),
     "type_r_meeting": (
         "Type R began with the NSX in 1992. Honda took out everything that didn't help the driver and gave it red "
         "badges and Championship White paint, like its first winning Grand Prix car. Less comfort, more smiles.",

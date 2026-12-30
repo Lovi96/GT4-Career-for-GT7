@@ -127,10 +127,10 @@ stub_reset:
         push rcx
         push rax
         lea rdi, [rip + total]
-        push 112                /* total + book_done + counts (book ordinals 1-96, 98-103) */
+        push 34                 /* total + book_done + counts (book ordinals 1-96, 98-127) */
         pop rcx
         xor eax, eax
-        rep stosb
+        rep stosd
         pop rax
         pop rcx
         pop rdi
@@ -297,7 +297,7 @@ total:                          /* hall races won (cleared with counts) */
 book_done:                      /* 1 when some book is won in every race (cleared too) */
         .skip 4
 counts:                         /* wins per book ordinal (stub_row addresses total/book_done as counts-8/-4) */
-        .skip 104
-        .org 6576
-qbuf:                           /* QUEST payload pieces, up to the end of the section's last page */
-        .skip 1616
+        .skip 128
+        .org 6600
+qbuf:                           /* QUEST payload pieces (at most 1294 bytes), up to endurance_resume.S at 0x1f00 */
+        .skip 1336

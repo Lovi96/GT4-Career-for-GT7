@@ -18,13 +18,15 @@ from typing import Callable
 
 from .dmsb import DmsbTable, load_dms_dir
 from .gt4_events import (
-    AI_GR4, AI_GRB, AI_GT3, AI_RALLY_ROAD, AI_SNOW_ROAD, AI_TYRE_SURFACE, AI_UPGRADES, AI_WET_EASY, AI_WRC, ALLOWED, ENDURANCE, EVENTS, MAX_LENGTH,
+    AI_GR4, AI_GRB, AI_GT3, AI_RALLY_ROAD, AI_SNOW_ROAD, AI_TYRE_SURFACE, AI_TYRES_RALLY, AI_UPGRADES, AI_WET_EASY, AI_WRC, ALLOWED, ENDURANCE, EVENTS, MAX_LENGTH,
     GT4_CHAMP_BONUS, GT4_PAY, GT4_SPECIAL_PAY, GT4_TRACK_M, GT4_TRACKS_IN_GT7, LOGO_IDS,
-    LATE_ONE_MAKES, ONE_MAKES, RETIRED_ONE_MAKES, ROLLING_START, ROLLING_START_LAYOUTS, SPECIALS, SUB, T_GR4, T_GRB_DIRT, T_GRB_TARMAC, T_GT3, T_ROAD_MID, T_SNOW_GRB, T_SNOW_ROAD, WET_DONOR, ai_tyre, wear,
+    LATE_ONE_MAKES, ONE_MAKES, RETIRED_ONE_MAKES, ROLLING_START, ROLLING_START_LAYOUTS, SAVED_EVENTS, SPECIAL_PACE, SPECIALS, SUB, T_GR4, T_GRB_DIRT, T_GRB_TARMAC, T_GT3, T_ROAD_MID, T_SNOW_GRB, T_SNOW_ROAD, WET_DONOR, ai_tyre, wear,
 )
 from .gt4_champs import CHAMPIONSHIPS, ROUND_IDS
 from .gt4_luca import ENDING_LINE, LUCA
+from .gt4_time import start_time
 from .gt4_tracks import SOPHY_TRACKS, SOPHY_UNOFFICIAL_TRACKS, TRACKS
+from .ai_paints import add_rows, front_styles, styles_of
 from .liveries import AI_LIVERIES, FIXED_PRIZE_STYLES, PRIZE_STYLES, STYLE_BASE
 from .paint import paint_counts, random_paint
 from .tile_pictures import LOGOS, NO_LOGO, NO_PICTURE, PICTURES
@@ -118,13 +120,15 @@ def _special_races(s: dict) -> list[dict]:
         dirs = [(s["fwd"], "")] + ([(s["rev"], " II")] if s["rev"] else [])
         for code, suffix in dirs:
             laps = _gt4_laps((2, 3, 5)[t], s["metres"], code)
+            rival_tyre = AI_TYRE_SURFACE.get(surface) or AI_TYRES_RALLY[t]
             races.append(dict(
-                # a World Circuits folder tile shows its next race's title, so it leads with the folder
-                title=f"Special Conditions: {re.sub(r' *[(].*[)]', '', s['name'])} {tier}{suffix}", code=code, laps=laps, lic=lic,
-                tmpl=tmpl, ai=list(ai), ai_tyre=AI_TYRE_SURFACE[surface], reg={}, tyre=tyre, p1=GT4_SPECIAL_PAY[t][0], pay=GT4_SPECIAL_PAY[t],
+                # a World Circuits folder tile shows its next race's title, so it leads with the folder; in full
+                # it would not fit on the one line that the book's page has for it
+                title=f"Special: {re.sub(r' *[(].*[)]', '', s['name'])} {tier}{suffix}", code=code, laps=laps, lic=lic,
+                tmpl=tmpl, ai=list(ai), ai_tyre=rival_tyre, pp_tyre=rival_tyre if surface in ("wet", "tarmac") else None, reg={}, tyre=tyre, p1=GT4_SPECIAL_PAY[t][0], pay=GT4_SPECIAL_PAY[t],
                 mins=laps * TRACKS[code][2] / (kph / 3.6) / 60,
                 wet=surface == "wet", gt4=f"{s['name']} {tier}" + (" (reverse)" if suffix else ""), gt4_laps=None,
-                tier=tier, pp=SPECIAL_PP[surface][t],
+                tier=tier, pp=SPECIAL_PP[surface][t], pace=SPECIAL_PACE.get((s["key"], tier), 0.0),
             ))
     return races
 
@@ -156,7 +160,11 @@ def _randomize_prizes(books: list[dict], seed: str) -> None:
     it = (c for c in pool if not c.startswith("car_color_sample"))  # GT7's paint test cars, not real prizes
     last = {e["key"] for e in ENDURANCE + LATE_ONE_MAKES}
     for b in (b for b in books if not b.get("championship") and b["key"] not in last):
-        b["prizes"] = [next(it) for _ in b["prizes"]]
+        if b["hall"] != "Special Conditions":
+            b["prizes"] = [next(it) for _ in b["prizes"]]
+        elif b["key"] == b["event"]["key"]:  # the event's three books in a row, as when they were one
+            for tier in (t for t in books if t["event"] is b["event"]):
+                tier["prizes"] = [next(it)]
     # the licence prizes come from the same shuffled pool, after the books (no duplicates)
     _RANDOM_LICENCE.clear()
     _RANDOM_LICENCE.update({k: next(it) for k in LICENCE_PRIZE_KEYS})
@@ -190,18 +198,20 @@ def random_licence_prizes() -> dict[str, str]:
     return dict(_RANDOM_LICENCE) if PRIZE_SEED is not None else {}
 
 
-@lru_cache(maxsize=2)
-def _car_pp(intermediates: bool = False) -> dict[str, float]:
-    """Stock PP of every AI car (gran-turismo.fandom.com), or that of the wet races' cars on intermediates (the first
-    figure of GT7's own PerformanceInfo table, which has every car on every tyre; tyre 12 = intermediates)."""
-    name = "gt7_car_pp_wet.json" if intermediates else "gt7_car_pp.json"
-    return json.loads((Path(__file__).with_name("data") / name).read_text(encoding="utf-8"))
+@lru_cache(maxsize=8)
+def _car_pp(tyre: str | None = None) -> dict[str, float]:
+    """Stock PP of every AI car (gran-turismo.fandom.com), or that of the wet and tarmac rally races' cars on the given
+    tyre (the first figure of GT7's own PerformanceInfo table, which has every car on every tyre: 5 = sports medium,
+    8 = racing hard, 12 = intermediates)."""
+    name = "gt7_car_pp_tyres.json" if tyre else "gt7_car_pp.json"
+    pp = json.loads((Path(__file__).with_name("data") / name).read_text(encoding="utf-8"))
+    return pp[tyre] if tyre else pp
 
 
 def suggested_pp(race: dict) -> int:
-    """Stock PP of the fastest AI car on the grid (in the wet races on its intermediates), shown on the race screens
+    """Stock PP of the fastest AI car on the grid (in the wet races and tarmac rallies on its race tyres), shown on the race screens
     and the target the A-Spec points are counted from. race["pp"] stays the event's own level, which orders the Cafe books."""
-    pp = _car_pp(race["ai_tyre"] == "RAIN_INTERMEDIATE")
+    pp = _car_pp(race.get("pp_tyre"))
     return round(max(pp[c] for c in race["ai"]))
 
 
@@ -242,12 +252,18 @@ def plan() -> dict:
         f = dict(key=fkey, logo=logo, name=fname, hall="Special Conditions", races=[])
         folders.append(f)
         by_key[fkey] = f
+    harder = []  # the Normal and Hard books: added last, so the other books keep their quests (Easy has the old one)
     for s in SPECIALS:
         fkey = "sc_dirt" if s["surface"] in ("dirt", "snow") else "sc_tarmac"
         rs = _special_races(s)
         by_key[fkey]["races"].extend(rs)
-        books.append(dict(key=s["key"], name=s["name"], hall="Special Conditions", folder=fkey, races=rs,
-                          prizes=list(s["prizes"]), gt4_prizes=list(s["gt4_prizes"]), lic=2, note="", event=s))
+        # GT4 had an event of its own for every difficulty, each with its own prize car
+        tiers = [dict(key=s["key"] + ("" if t == 0 else f"_{tier.lower()}"), name=f"{s['book_name']} {tier}",
+                      hall="Special Conditions", folder=fkey, races=[r for r in rs if r["tier"] == tier], prizes=[s["prizes"][t]],
+                      gt4_prizes=[s["gt4_prizes"][t]], lic=rs[0]["lic"] + t, note="", event=s, paint=f"{s['key']} {t}")
+                 for t, tier in enumerate(TIER_NAMES)]
+        books.append(tiers[0])
+        harder.extend(tiers[1:])
     # one-makes: hosted in existing folders, listed after every other race and book so those keep
     # their vanilla event rows and Cafe quests
     late = []
@@ -298,6 +314,10 @@ def plan() -> dict:
             endurance.extend(rs)
         books.append(dict(key=e["key"], name=e["name"], hall=e["hall"], folder=e["folder"], races=rs, prizes=[e["prize"]],
                           gt4_prizes=[e["gt4_prize"]], lic=e["lic"], note=e["note"], event=e))
+    for b in harder:
+        slots.append(n_slots)
+        n_slots += 1
+        books.append(b)
     assert len(folders) <= len(LOGO_IDS), len(folders)
     for i, f in enumerate(folders):
         f["type_id"] = LOGO_IDS[i]
@@ -324,8 +344,12 @@ def plan() -> dict:
             r["book"], r["prize"] = b["key"], b["prizes"][0]
         if b.get("championship"):
             continue
-        assert len(PICTURES[b["key"]]) == len(b["races"]), b["key"]
-        for r, picture in zip(b["races"], PICTURES[b["key"]]):
+        pictures = PICTURES[b["event"]["key"]] if b["hall"] == "Special Conditions" else PICTURES[b["key"]]
+        if b["hall"] == "Special Conditions":  # listed for all three difficulties
+            n, t = len(b["races"]), TIER_NAMES.index(b["races"][0]["tier"])
+            assert len(pictures) == 3 * n, b["key"]
+            pictures = pictures[t * n:(t + 1) * n]
+        for r, picture in zip(b["races"], pictures, strict=True):
             r["picture"] = picture
     # Cafe order: one licence ladder (none, B, A, IB, IA, S); within a licence hall events, then
     # one-makes, then GT7's championships, each by suggested PP. The Gran Turismo World Championship (it plays the credits)
@@ -452,11 +476,15 @@ def _subst_str(s: str, q: int) -> str:
 ENDING_QUEST, ENDING_BOOK = 699, "gt_world_championship"
 
 
+def book_category(b: dict) -> int:
+    """Where L1 and R1 stop in the Cafe's list (native/book_jumps.c): 0 the first books, 1-5 their licence,
+    6 Special Conditions, 7 Endurance."""
+    return 7 if b["key"].startswith("en_") else 6 if b["folder"].startswith("sc_") else b["lic"]
+
+
 def book_title(b: dict) -> str:
-    """Cafe title with the licence the book needs: "[B] Clubman Cup (5 races)"; Special Conditions
-    books run from their easiest to their hardest races' licence: "[A-IA] ..."."""
-    lo, hi = b["lics"]
-    tag = "" if not hi else f"[{LIC_NAMES[lo]}] " if lo == hi else f"[{LIC_NAMES[lo]}-{LIC_NAMES[hi]}] "
+    """Cafe title with the licence the book needs: "[B] Clubman Cup (5 races)"."""
+    tag = f"[{LIC_NAMES[b['lic']]}] " if b["lic"] else ""
     n = len(b["races"])
     word = "round" if b.get("championship") else "race"
     return f"{tag}{b['name']} ({n} {word}{'s' if n > 1 else ''})"
@@ -548,10 +576,15 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
         ety.set_i32(len(ety.rows) - 1, 0x00, max(type_row) + len(logo_row))
     # from the folder's type row to the race's logo row, in bytes
     folder_type = {f["key"]: f["type_id"] for f in p["folders"]}
-    logo_off = {b["key"]: (logo_row[LOGOS.get(b["key"], NO_LOGO)] - type_row[folder_type[b["folder"]]]) * ety.row_size
+    logo_off = {b["key"]: (logo_row[LOGOS.get(b["event"]["key"] if b["hall"] == "Special Conditions" else b["key"], NO_LOGO)] - type_row[folder_type[b["folder"]]]) * ety.row_size
                 for b in p["books"]}
     raw["EventType.dmsb"] = ety.to_bytes()
     stats["gt4_folders"] = len(p["folders"])
+
+    # ---- more colours for the AI's cars
+    sl = _tab(raw, meta, "StyleList.dmsb")
+    add_rows(sl)
+    raw["StyleList.dmsb"] = sl.to_bytes()
 
     # ---- events: each race takes over one vanilla event row (+ a track-screen card)
     et = _tab(raw, meta, "EventTable.dmsb")
@@ -887,6 +920,7 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
         set_i(row, 0x18, 5)          # race book
         set_i(row, 0x68, mbr_id)
         set_i(row, 0x78, 0)          # no collector level gate
+        set_i(row, 0x7c, book_category(b))  # unused by the game, read by native/book_jumps.c
         strs[0x08] = f"MB{qid}_GT4_{b['key']}"
         _put_row(q, row, strs, sorted_tab["Quests.dmsb"])
         for n, rows in tmpl.items():
@@ -903,7 +937,7 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
             set_i(row, 0x10, 3)
             set_i(row, 0x18, car_id[label])
             # paint index; the fixed prizes keep -2, which one of GT7's own rewards uses too
-            set_i(row, 0x1c, -2 if PRIZE_SEED is None else random_paint(PRIZE_SEED, f"book {b['key']} {k}", label))
+            set_i(row, 0x1c, -2 if PRIZE_SEED is None else random_paint(PRIZE_SEED, f"book {b.get('paint') or f'{b["key"]} {k}'}", label))
             set_i(row, 0x38, 0)
             set_i(row, 0x3c, prize_style(label))  # unused by the game, read by native/livery_prize_173.S
             strs[0x08] = f"MB{qid}_REWARD_{k}"
@@ -1005,8 +1039,9 @@ def book_messages(dms_dir: Path) -> list[tuple[int, dict, str]]:
 # --------------------------------------------------------------------------- race files
 def _paint(seed: str, car: str, k: int) -> int:
     """ColorVariation for the k-th AI copy of car in a race: a race-dependent start colour, then
-    the next colours in turn, so a one-make grid shows the car's whole range."""
-    n = paint_counts().get(car, 1)
+    the next colours in turn, so a one-make grid shows the car's whole range. Numbers after the
+    car's own colours are the ones of ai_paints."""
+    n = paint_counts().get(car, 1) + len(styles_of(car))
     return (zlib.crc32(f"{seed}/{car}".encode()) + k) % n
 
 
@@ -1036,9 +1071,15 @@ def _no_esports(entries: list, seed: str) -> None:
 
 
 def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: str = "",
-                liveries: dict | None = None, upgrades: dict | None = None) -> list:
+                liveries: dict | None = None, upgrades: dict | None = None, pp_tyre: str | None = None) -> list:
     out = []
     seen: dict[str, int] = {}
+    # a one-make race with colours that start at the front: those first, then the others in turn
+    turns: dict[str, list[int]] = {}
+    if len(set(cars)) == 1 and front_styles(cars[0]):
+        car, own = cars[0], paint_counts().get(cars[0], 1)
+        front = [own + styles_of(car).index(s) for s in front_styles(car)]
+        turns[car] = front + [p for p in (_paint(seed, car, k) for k in range(own + len(styles_of(car)))) if p not in front]
     for i in range(n):
         e = copy.deepcopy(tmpl_entries[i % len(tmpl_entries)])
         ent = e.get("GTParameter::EntryParameter", e)
@@ -1047,9 +1088,10 @@ def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: st
         k = seen.get(car, 0)
         seen[car] = k + 1
         cc = ent.setdefault("CarCustom", {})
-        cc["ColorVariation"] = _paint(seed, car, k)
+        paint, own = turns[car][k] if car in turns else _paint(seed, car, k), paint_counts().get(car, 1)
+        cc["ColorVariation"] = paint if paint < own else 0
         cc["RandomVariation"] = False
-        ent["StyleID"] = 0
+        ent["StyleID"] = 0 if paint < own else styles_of(car)[paint - own]
         if k < len((liveries or {}).get(car, ())):  # the livery brings the car's tuning and paint too
             style, number = liveries[car][k]
             ent["StyleID"], ent["Number"] = STYLE_BASE + style, number
@@ -1062,10 +1104,10 @@ def _entry_list(tmpl_entries: list, cars: list[str], n: int, tyre: str, seed: st
         out.append(e)
     _no_esports(out, seed)
     # "Main Rival Cars" on the race screen = the first four different models in this list, so the
-    # four fastest go first. The grid doesn't follow the list (StackType Shuffle).
+    # four fastest go first. The grid follows the list only with StackType Order (build_race_json).
     label = lambda e: e.get("GTParameter::EntryParameter", e)["CarLabel"]
     lead = []
-    pp = _car_pp(tyre == "RAIN_INTERMEDIATE")
+    pp = _car_pp(pp_tyre)
     for car in sorted(seen, key=lambda c: -pp[c])[:4]:
         lead.append(next(e for e in out if label(e) == car))
     return lead + [e for e in out if not any(e is x for x in lead)]
@@ -1147,6 +1189,10 @@ def _showers(seed: str, mins: float) -> list[dict]:
     return curve + [_curve(1.0, 1.5, 1.5, 1.5)]
 
 
+# Left empty in races that can rain: the game then works the clouds out from MainIndex (sunny at 1, rain below 0).
+# With curves here it uses only those, and our schedules' come from dry races.
+CLOUD_CURVES = ("ClearSkyWeight", "CumulusDensity", "CumulusDensityHF", "CumulusDensityLF", "FogStrength")
+
 # fixed clear sky, a combination vanilla races use
 SUNNY_SCHEDULE = {k: [_curve(0.0, v, v, v), _curve(1.0, v, v, v)] for k, v in
                   {"MainIndex": 1.0, "ClearSkyWeight": 0.9, "CumulusDensityHF": 0.5, "CumulusDensityLF": 0.7}.items()}
@@ -1164,6 +1210,9 @@ def _set_weather(data: dict, json_dir: Path, mins: float, showers: str | None = 
             sl = copy.deepcopy(donor["ScheduleList"])
         sl["MainIndex"] = _showers(showers, mins) if showers else copy.deepcopy(RAIN_MAIN_INDEX)
         sl["MaxPrecipitation"] = copy.deepcopy(RAIN_MAX_PRECIPITATION)
+        for k in CLOUD_CURVES:
+            if k in sl:
+                sl[k] = []
     else:
         sl = {k: copy.deepcopy(SUNNY_SCHEDULE.get(k, [])) for k in donor["ScheduleList"]}
     wp["ScheduleList"] = sl
@@ -1174,6 +1223,10 @@ def _set_weather(data: dict, json_dir: Path, mins: float, showers: str | None = 
               FixedRandomSeed=[0, 0, 0], Precipitation=0.0, FixedPrecipitation=0.0, FakePrecipitation=-1.0,
               Puddle=0.0, PuddleOuter=0.0, PresetList=[])
     data["GTParameter::TrackParameter"]["WeatherID"] = 0
+    if data["GTParameter::TrackParameter"]["CourseCode"] in RAIN_TRACKS:
+        # on in GT7's own races that can rain; with both off it rains under a clear sky
+        wp["DebugFlag"] = True
+        data["GTParameter::TrackParameter"]["OverrideTime"] = True
 
 
 # vanilla race file -> what to change in it before use (gt4_171.py fills this for GT7 1.71)
@@ -1214,6 +1267,12 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
     if race.get("clock"):
         tp["Hour"], tp["Minute"], tp["DayTimeProgressSpeed"] = race["clock"]
         tp["OverrideTime"] = True
+    elif not race.get("wet") and (start := start_time(race.get("gt4", ""), race["code"], race["mins"])):
+        tp["Hour"], tp["Minute"], day = start
+        tp["OverrideDay"] = day is not None
+        if day:
+            tp["Month"], tp["Day"] = day
+        tp["DayTimeProgressSpeed"], tp["OverrideTime"], tp["WeatherID"] = 1.0, True, 0  # no sky made for another hour
     if race.get("tier") is None:  # every race but Special Conditions
         _set_weather(data, json_dir, race["mins"], race["event"] if race.get("clock") else None)
 
@@ -1239,13 +1298,16 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
     ep["RacersMax"] = grid
     el = data["GTParameter::EntryListParameter"]
     el["Entries"] = _entry_list(el["Entries"], race["ai"], grid - 1, race["ai_tyre"], race.get("seed", stem),
-                                AI_LIVERIES.get(race.get("event")), AI_UPGRADES.get(race.get("event")))
+                                AI_LIVERIES.get(race.get("event")), AI_UPGRADES.get(race.get("event")),
+                                race.get("pp_tyre"))
     mins = race["mins"]
     # 3 minutes: 6th (never further forward), 4: 8th, 5: 10th, 8: 12th, 12: 14th, longer: last.
     start = next((place for limit, place in ((3, 5), (4, 7)) if mins <= limit),
                  9 if mins <= 5 else 11 if mins <= 8 else 13 if mins <= 12 else grid - 1)
     el["PlayerGrid"] = min(start, grid - 1)
     el["EnemiesFromGarage"] = []
+    if len(set(race["ai"])) == 1 and front_styles(race["ai"][0]):  # the grid in the order of the list, no shuffling
+        el.update(StackType="Order", EnemySortType="None", EnemyShuffleIntensity=0, EnemySortFluctuation=0)
 
     # rules
     reg = data["GTParameter::RegulationParameter"]
@@ -1293,7 +1355,7 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
     if ep.get("MusicEventList"):
         ep["MusicEventList"] = [m for m in ep["MusicEventList"]
                                 if m["GTParameter::MusicEvent"].get("Trigger") != "OnRaceStarted"]
-    _set_ai_difficulty(data)
+    _set_ai_difficulty(data, race.get("pace", 0.0))
     return data
 
 
@@ -1307,16 +1369,17 @@ AI_RACECRAFT = {"AggressiveChasing": 5, "AggressiveGiveWay": 0, "MakewayLevel": 
                  "BattleMissLevelGetCaught": 2, "BattleMissLevelOvertaken": 2}
 
 
-def _set_ai_difficulty(data: dict) -> None:
+def _set_ai_difficulty(data: dict, extra: float = 0.0) -> None:
     """Hard = every AI driver at full skill and full pace; Normal and Easy only slow them down.
 
     The six global boost tables are two race stages each for Normal, Easy and Hard (in that order);
-    both stages get the same flat offset, so there is no rubber band. The driver skills hold for
-    every difficulty, so the template race's weaker drivers are raised to 100 (105 stays)."""
+    both stages get the same flat offset (plus the race's own extra pace), so there is no rubber
+    band. The driver skills hold for every difficulty, so the template race's weaker drivers are
+    raised to 100 (105 stays)."""
     bp = data["GTParameter::BoostParameter"]
     bp.update(by_entry_=False, enable_global_=True, difficulty_level_="Normal")
     for wrap, pace in zip(bp["global_"], [p for p in AI_PACE.values() for _ in range(2)], strict=True):
-        wrap["GTParameter::BoostTable"].update(ratio_=[pace] * 4, distance_=[0.0] * 4)
+        wrap["GTParameter::BoostTable"].update(ratio_=[pace + extra] * 4, distance_=[0.0] * 4)
     for wrap in data["GTParameter::EntryListParameter"]["Entries"]:
         for dw in wrap["GTParameter::EntryParameter"]["Drivers"]:
             drv = dw["GTParameter::EntryDriverParameter"]
@@ -1395,7 +1458,7 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
             if not HIDE_PRIZES:
                 whole = "" if "clock" in rc and rc["clock"] else " for the whole series"
                 copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
-            if (rc.get("event") or "").startswith("en_"):
+            if (rc.get("event") or "").startswith(("en_", *SAVED_EVENTS)):
                 copy_text += " Saved every lap: go on later with the same car."
         out.append(("EventDescription", f"{code}_Copy", _sophy_text(rc, copy_text, f" {SOPHY_LINE}")))
         out.append(("EventDescription", f"{code}_EventTarget", _sophy_text(rc, _rule_text(rc), " | Sophy AI")))
@@ -1538,10 +1601,10 @@ def book_progress_table(dms_dir: Path) -> tuple[dict[str, int], dict[int, str]]:
         if b.get("championship"):  # no race wins to count: only the name, and no ordinal
             lines[qid] = "  " + b["name"]
             continue
-        # The native code reads the ordinal as (character - 0x1F) & 127 into 104 counts: 1..96 are the characters
-        # 0x20..0x7F, 98..103 are 0x01..0x06, and 97 would be the string's end
+        # The native code reads the ordinal as (character - 0x1F) & 127: 1..96 are the characters 0x20..0x7F,
+        # 98..127 are 0x01..0x1E, and 97 would be the string's end
         i += 1 if i != 96 else 2
-        assert i <= 103, "the native counts end at ordinal 103"
+        assert i <= 127, "the native counts end at ordinal 127"
         n = len(b["races"])
         for r in b["races"]:
             ords[str(stem_of[r["index"]])] = n << 8 | i

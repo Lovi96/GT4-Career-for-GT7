@@ -25,11 +25,13 @@
 HOOKED g_read_sound
 HOOKED g_load_sound
 HOOKED g_read_record
+HOOKED g_load_library
 HOOKED g_list_songs
 
 GAME g_read_sound_rest
 GAME g_load_sound_rest
 GAME g_read_record_rest
+GAME g_load_library_rest
 GAME g_list_songs_rest
 GAME g_set_text
 GAME g_open

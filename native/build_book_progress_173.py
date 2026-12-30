@@ -38,7 +38,7 @@ SELL_HOOK = {"name": "gt4_sell_gate", "va": 0x2173a2 - 0x10000, "orig_hex": "e8c
              "sym": "gt4_sell_gate"}
 
 TEXT_EXIT = (2700, bytes.fromhex("b801000000c3"))  # gt4_hook_rtext_get's "found" exit: a call to
-SOPHY_TEXT_VA = 0x3abfeb0 - 0x10000  # sophy_labels_173.S, which goes on to stub_text
+TEXT_ALIAS_VA = 0x3ac027a - 0x10000  # text_alias_173.S, then sophy_labels_173.S, then stub_text
 START_HOOK = {"name": "gt4_hook_on_race_start", "va": 0x385cbde - 0x10000, "orig_hex": "e83dc1feff", "op": "e8",
               "sym": "gt4_hook_on_race_start"}
 
@@ -94,7 +94,7 @@ def main() -> int:
     blob[off:off + 6] = b"\xe8\0\0\0\0\x90"
     fixups = [f for f in j["section"]["fixups"]
               if f[0] != off + 1 and not any(start <= f[0] < limit for start, _, limit in REGIONS)]
-    fixups.append([off + 1, off + 5, SOPHY_TEXT_VA])
+    fixups.append([off + 1, off + 5, TEXT_ALIAS_VA])
     assert syms["stub_text"] == 0x1010
     fixups.append([syms["read_all_rel"], syms["read_all_rel"] + 4, READ_ALL_VA])
     fixups.append([syms["sell_rel"], syms["sell_rel"] + 4, QUEST_STATUS_VA])

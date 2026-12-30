@@ -3,8 +3,8 @@
 #
 # gt4_text.bin holds two versions of such a text: 0x02 or 0x03, the normal text, NUL, the Sophy text, NUL.
 # 0x02 = a layout Sophy always drives on, 0x03 = one of the ten she knows but GT7 never offers with her.
-# Every text the mod supplies passes here on its way out (.gt4cc section 0xa8c, a call because the return
-# address gives the section's address), so a change of the RyGT setting shows with the next start of the game.
+# Every text the mod supplies passes here on its way out (.gt4cc section 0xa8c by way of text_alias_173.S, a call
+# because the return address gives the section's address), so a change of the RyGT setting shows with the next start of the game.
 #
 #  - Sophy is in use when RyGT has hooked the per-frame function it drives her from: the first byte is no
 #    longer `push rbp`. RyGT only does that with a complete Sophy folder and without SHADGT_GT7_SOPHY=0.

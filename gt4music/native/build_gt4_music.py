@@ -15,20 +15,24 @@ DATA = NATIVE.parent / "data"
 ELF0 = 0x10000
 GAME = {"1.73": {  # exe RVAs
     "g_read_sound_rest": 0x256da16, "g_load_sound_rest": 0x284ba86, "g_read_record_rest": 0x2574e86, "g_list_songs_rest": 0x2576e86,
+    "g_load_library_rest": 0x2574606,
     "g_set_text": 0x58370, "g_open": 0x3fd7fe0, "g_close": 0x3fd8010, "g_pread": 0x3fd8580, "g_usleep": 0x3fd7f40,
 }, "1.71": {
     "g_read_sound_rest": 0x280fbd6, "g_load_sound_rest": 0x2af0876, "g_read_record_rest": 0x28170d6, "g_list_songs_rest": 0x28190b6,
+    "g_load_library_rest": 0x2816856,
     "g_set_text": 0x49ab0, "g_open": 0x3d686d0, "g_close": 0x3d68700, "g_pread": 0x3d68c60, "g_usleep": 0x3d68630,
 }}
 HOOKS = {"1.73": [  # (function, exe RVA, original bytes, opcode)
     ("music_read", 0x256da10, "554889e54157", "e9"),
     ("music_load", 0x284ba80, "554889e54157", "e9"),
     ("music_record", 0x2574e80, "554889e54157", "e9"),
+    ("music_library", 0x2574600, "554889e54157", "e9"),
     ("music_list", 0x2576e80, "554889e54157", "e9"),
 ], "1.71": [
     ("music_read", 0x280fbd0, "554889e54157", "e9"),
     ("music_load", 0x2af0870, "554889e54157", "e9"),
     ("music_record", 0x28170d0, "554889e54157", "e9"),
+    ("music_library", 0x2816850, "554889e54157", "e9"),
     ("music_list", 0x28190b0, "554889e54157", "e9"),
 ]}
 

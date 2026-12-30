@@ -39,10 +39,11 @@ from .gp_mod import (
     build_gt4_gp_gpb,
     required_license_for_event,
 )
+from .dealer_lines import add_dealer_rows
 from .gpb4 import pack_gpb4
 from .paths import INSTALLER_ROOT, RygtPaths, default_rygt_root
 from .rtext_mod import GT4_EVENT_FOLDER_ORDER, build_gt4_text_bin, event_title
-from . import gt4_171
+from . import ai_paints, gt4_171
 from .gt4_halls import apply_tables as apply_gt4_halls, configure_prizes, prize_seed as hall_prize_seed, prize_style, random_licence_prizes
 from .paint import paint_counts, random_paint
 
@@ -908,6 +909,7 @@ def build_gt4_dms_gpb(
 ) -> tuple[bytes, dict[str, int]]:
     raw, stats = build_gt4_dms_tables(dms_dir, campaign, skip_chores, vanilla_shop)
     stats["power_pack_credits"] = level_power_pack_credits(raw, load_dms_dir(dms_dir)[0])
+    stats["dealer_rows"] = add_dealer_rows(raw, load_dms_dir(dms_dir)[0])
     if no_tickets:
         stats["tickets_removed"] = remove_roulette_tickets(raw, load_dms_dir(dms_dir)[0])
     prefix = dms_gpb_prefix(dms_dir)
@@ -953,6 +955,7 @@ def build_and_write_bundle(
         old.unlink()
     for photo in (Path(__file__).parent / "data" / "used_photos").glob("*.jpg"):  # named after the livery's style
         (paths.app_data_dir / f"gt4_used_{photo.name}").write_bytes(photo.read_bytes())
+    ai_paints.write_styles(paths.app_data_dir)
 
     gp_stats: dict[str, int] | None = None
     gp_size = 0

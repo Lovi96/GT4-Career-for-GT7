@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Compile endurance_resume.c and endurance_resume.S into the "resume" part of gt4_native_hook_173.json and _171.json.
+"""Compile endurance_resume.c, endurance_resume.S and book_jumps.c into the "resume" part of gt4_native_hook_173.json and _171.json.
 
-The code goes behind the older parts of the .gt4cc section, at offset 0x2000 (their data ends at 0x1940). The game's
-functions it uses are the same in both versions, at other addresses. Run it again after changing the endurance events:
+The code goes behind the older parts of the .gt4cc section, at offset 0x1f00 (where their data ends). The game's
+functions it uses are the same in both versions, at other addresses. Run it again after changing the races that are saved:
     python3 native/build_endurance_resume.py <gt4_career_cache/vanilla folder> <gt4_career_cache_171/vanilla folder>
 """
 from __future__ import annotations
@@ -16,11 +16,12 @@ import tempfile
 NATIVE = Path(__file__).resolve().parent
 sys.path.insert(0, str(NATIVE.parent))
 from gt4gt7 import gt4_171  # noqa: E402
+from gt4gt7.gt4_events import SAVED_EVENTS  # noqa: E402
 from gt4gt7.gt4_halls import race_by_stem  # noqa: E402
 from gt4gt7.rtext_mod import fnv1a_32  # noqa: E402
 
 DATA = NATIVE.parent / "gt4gt7" / "data"
-OFFSET = 0x2000
+OFFSET = 0x1f00
 ELF0 = 0x10000
 DEFSYMS = {"GAME_DAY": 0x1128, "DAY_PAID": 6452}  # in the older parts of the section
 GAME = {"1.73": {  # exe RVAs
@@ -28,32 +29,45 @@ GAME = {"1.73": {  # exe RVAs
     "g_lap_rest": 0x3859f96, "g_finish_rest": 0x385cca6, "g_send_race_start": 0x3848d20,
     "g_params": 0x3b5b820, "g_set_restore": 0x1d5d450, "g_fill_entry": 0x1cc7a90,
     "g_open": 0x3fd7fe0, "g_close": 0x3fd8010, "g_rename": 0x3fd8520, "g_read_all": 0x524302d, "g_write_all": 0x5242fd0,
+    "g_list_rest": 0x1847896, "g_cafe_quests": 0x3a5c3b0,
+    "g_set_key": 0x1722de0, "g_set_text": 0x1722700, "g_insert_child": 0x177e6d0,
 }, "1.71": {
     "g_next_phase": 0x36d3420, "g_stored_entry": 0x1f7aa10,
     "g_lap_rest": 0x36cfea6, "g_finish_rest": 0x36d1e76, "g_send_race_start": 0x36ba030,
     "g_params": 0x3953770, "g_set_restore": 0x1f5c0f0, "g_fill_entry": 0x1eab8b0,
     "g_open": 0x3d686d0, "g_close": 0x3d68700, "g_rename": 0x3d68c00, "g_read_all": 0x4f3ab8d, "g_write_all": 0x4f3ab30,
+    "g_list_rest": 0x19a7e16, "g_cafe_quests": 0x382b9b0,
+    "g_set_key": 0x1886e30, "g_set_text": 0x1886a70, "g_insert_child": 0x18df580,
 }}
 HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_phase", 0x385ad26, "e835330000", "e8"),
     ("hook_entry", 0x1d403b8, "e823ab0300", "e8"),
     ("hook_lap", 0x3859f90, "554889e54157", "e9"),
     ("hook_finish", 0x385cca0, "554889e54157", "e9"),
+    ("hook_quests", 0x216e39, "e872558403", "e8"),
+    ("hook_list_key", 0x1847890, "554889e54157", "e9"),
+    ("hook_text", 0x171cf97, "e8445e0000", "e8"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
     ("hook_lap", 0x36cfea0, "554889e54157", "e9"),
     ("hook_finish", 0x36d1e70, "554889e54157", "e9"),
+    ("hook_quests", 0x1c1749, "e862a26603", "e8"),
+    ("hook_list_key", 0x19a7e10, "554889e54157", "e9"),
+    ("hook_text", 0x18825c7, "e864480000", "e8"),
 ]}
 
 
 def event_codes(vanilla: Path) -> list[str]:
-    """EventCode of the 16 endurance races (they keep the one of the vanilla race file they take over)."""
+    """EventCode of the long races (they keep the one of the vanilla race file they take over). Their order is that of
+    gt4_resume.bin: the 16 endurance races come first, as in 1.3.0; new events go last."""
     out = []
-    for stem, race in race_by_stem(vanilla / "dmsdata").items():
-        if race.get("event", "").startswith("en_"):
-            gp = json.loads((vanilla / "gp" / "json" / f"{stem}.json").read_text(encoding="utf-8"))
-            out.append(gp["GTParameter::EventParameter"]["EventCode"])
+    races = race_by_stem(vanilla / "dmsdata")
+    for kind in ("en_", *SAVED_EVENTS):
+        for stem, race in races.items():
+            if race.get("event", "").startswith(kind):
+                gp = json.loads((vanilla / "gp" / "json" / f"{stem}.json").read_text(encoding="utf-8"))
+                out.append(gp["GTParameter::EventParameter"]["EventCode"])
     return out
 
 
@@ -62,15 +76,15 @@ def build(game: str, codes: list[str]) -> None:
     j = json.loads(path.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
-        (d / "events.c").write_text("#include <stdint.h>\nconst uint32_t rs_events[16] = {%s};\n"
+        (d / "events.c").write_text("#include <stdint.h>\nconst uint32_t rs_events[PLACES] = {%s};\n"
                                     % ", ".join(f"0x{fnv1a_32(c):08x}u" for c in codes))
         objs = []
-        for src in (NATIVE / "endurance_resume.c", d / "events.c"):
+        for src in (NATIVE / "endurance_resume.c", NATIVE / "book_jumps.c", d / "events.c"):
             objs.append(d / (src.stem + ".o"))
             subprocess.run(["gcc", "-c", "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fPIE",
                             "-fvisibility=hidden", "-fno-stack-protector", "-fno-asynchronous-unwind-tables",
                             "-fno-tree-loop-distribute-patterns", "-fcf-protection=none", "-mno-red-zone",
-                            "-ffunction-sections", *(["-DGT7_171"] if game == "1.71" else []), "-I", str(NATIVE), str(src), "-o", str(objs[-1])], check=True)
+                            "-ffunction-sections", f"-DPLACES={len(codes)}u", *(["-DGT7_171"] if game == "1.71" else []), "-I", str(NATIVE), str(src), "-o", str(objs[-1])], check=True)
         defs = [f"--defsym={k}={v:#x}" for k, v in DEFSYMS.items()]
         day = j["section"]["symbols"]["gt4_hook_on_race_start"]
         defs.append(f"--defsym=DAY_START={day:#x}")
@@ -90,6 +104,7 @@ def build(game: str, codes: list[str]) -> None:
             if len(p) == 3:
                 syms[p[2]] = int(p[0], 16)
     code = img.rstrip(b"\0")
+    assert OFFSET + len(code) <= 0x4000, len(code)
     j["resume"] = {
         "offset": OFFSET,
         "size": len(img),  # zeros behind the code are its data
@@ -109,7 +124,7 @@ def main() -> int:
         if game == "1.71":
             gt4_171.apply()  # last: it changes the career for the rest of this run
         codes = event_codes(Path(vanilla))
-        assert len(codes) == len(set(codes)) == 16 and all(codes)
+        assert len(codes) == len(set(codes)) == 35 and all(codes)
         build(game, codes)
     return 0
 

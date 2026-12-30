@@ -28,6 +28,16 @@ typedef struct { /* a song as the Showcase lists it */
     uint32_t milliseconds, flags;
 } Listed;
 typedef struct { uint64_t unused; Listed *begin, *end, *room; } List;
+typedef struct { uint64_t unused; union { char here[16]; const char *far; }; uint64_t length, room; } Text;
+typedef struct { /* songs that belong together, such as those of a menu, and the order they play in: numbers from 0 */
+    Text name;
+    struct { uint64_t unused; Text *begin, *end, *room; } songs;
+    uint64_t unused[11];
+    struct { uint64_t unused; int32_t *begin, *end, *room; } order;
+} Group;
+typedef struct { uint32_t mark, version; uint64_t songs[4]; struct { uint64_t unused; Group *begin, *end, *room; } groups; } Library;
+_Static_assert(sizeof(Text) == 0x28 && sizeof(Group) == 0xc0 && __builtin_offsetof(Group, order) == 0xa0 &&
+               __builtin_offsetof(Library, groups.begin) == 0x30, "as in the game");
 _Static_assert(sizeof(Listed) == 0x38 && __builtin_offsetof(Listed, milliseconds) == 0x30, "as in the game");
 _Static_assert(__builtin_offsetof(FileEvent, buffer) == 0x20 && __builtin_offsetof(Record, artist) == 0x58, "as in the game");
 
@@ -35,6 +45,7 @@ _Static_assert(__builtin_offsetof(FileEvent, buffer) == 0x20 && __builtin_offset
 extern int64_t g_read_sound(void *context, FileEvent *event, void *c, void *d);
 extern int64_t g_load_sound(Sound *sound, void *b, void *c, void *d);
 extern int64_t g_read_record(Record *record, const char **at, uint32_t version, void *d);
+extern int64_t g_load_library(Library *library, const char *file, void *c, void *d);
 extern List   *g_list_songs(List *list, void *library, uint32_t scene, void *d);
 extern void   *g_set_text(void *string, const char *text, uint64_t length);
 extern int32_t g_open(const char *path, int32_t flags, uint32_t mode);
@@ -173,10 +184,13 @@ int64_t music_read(void *context, FileEvent *event, void *c, void *d) {
  * GT4's songs are made equally loud, so they all get the same one, and the menus' are a little louder than GT7's. */
 enum { MENU_VOLUME = 252, RACE_VOLUME = 224 };
 
+static int for_races(const Entry *e) {
+    return e->file[0] == 'r' && e->file[1] == 'a' && e->file[2] == 'c' && e->file[3] == 'e' && e->file[4] == '_';
+}
+
 static void set_volume(char *s, const Entry *e) {
     static const uint8_t set[6] = {0xe2, 0x02, 0x01, 0x02, 0x03, 0x33};
-    int race = e->file[0] == 'r' && e->file[1] == 'a' && e->file[2] == 'c' && e->file[3] == 'e' && e->file[4] == '_';
-    uint32_t volume = race ? RACE_VOLUME : MENU_VOLUME;
+    uint32_t volume = for_races(e) ? RACE_VOLUME : MENU_VOLUME;
     for (uint32_t at = 0x80; at + sizeof(set) + 2 <= U32(s, 4); at++) {
         uint8_t *to = (uint8_t *)s + at;
         uint32_t k = 0;
@@ -188,6 +202,13 @@ static void set_volume(char *s, const Entry *e) {
         to[7] = volume & 0x7f;
         return;
     }
+}
+
+/* Many of GT7's songs start at one of several marks, drawn by lot ("!m*" in the piece RG of their description). The
+ * marks don't fit GT4's songs, and a song that starts at one has no loop, so these start at their beginning. */
+static void start_at_beginning(char *s) {
+    for (uint32_t at = 0x80; at + 0x14 <= U32(s, 4); at += 4)
+        if ((U32(s, at) & 0x7fffffff) == 0x00104752) U32(s, at) = (U32(s, at) & 0xffff0000) | 0x5858; /* one the game doesn't know, and passes over */
 }
 
 int64_t music_load(Sound *sound, void *b, void *c, void *d) {
@@ -205,6 +226,7 @@ int64_t music_load(Sound *sound, void *b, void *c, void *d) {
         U32(s, wave + 0x28) != e->format || U32(s, wave + 0x34) != e->song_bytes)
         goto load;
     set_volume(s, e);
+    start_at_beginning(s);
     if (e->loop_end && e->loop_end < U32(s, wave + 0x24)) {
         U32(s, wave + 0x2c) = e->loop_start;
         U32(s, wave + 0x30) = e->loop_end - 1;
@@ -226,6 +248,69 @@ int64_t music_record(Record *record, const char **at, uint32_t version, void *d)
     if (e) {
         g_set_text(record->title, e->title, length(e->title));
         g_set_text(record->artist, e->artist, length(e->artist));
+    }
+    return result;
+}
+
+static const char *text_of(const Text *t) { return t->room >= 16 ? t->far : t->here; }
+
+static int begins(const char *s, const char *with) {
+    while (*with && *s == *with) s++, with++;
+    return !*with;
+}
+
+/* Is another of the group's songs, the longest one, to play this one's tune? */
+static int is_double(const Group *g, const Text *s, const Entry *e) {
+    for (const Text *t = g->songs.begin; t != g->songs.end; t++) {
+        const Entry *o = t == s ? 0 : find(text_of(t), sizeof(e->song));
+        if (o && o->tune == e->tune && (o->room > e->room || (o->room == e->room && t < s))) return 1;
+    }
+    return 0;
+}
+
+/* The groups of songs that play in races:
+ * - GT7 plays two songs in its menus and in races, too: SME_Disciples and RD2_EU_QuanticxMotivicRetrograde. They have
+ *   become menu tunes of GT4, which don't belong in a race. In the big group, race_bgm, the first makes room for the
+ *   one race song of GT4 that is not in it.
+ * - GT7 has more songs than GT4, so the same one of GT4's stands for up to four of them. A group has each only once.
+ * - The order is drawn anew here, with each start of the game: the group plays through in it from the first on. */
+int64_t music_library(Library *library, const char *file, void *c, void *d) {
+    static const char extra[] = "GT4_Race_MyPrecious";
+    int64_t result = g_load_library(library, file, c, d);
+    if (library->mark != 0x4d534d54 || library->version < 12) return result;
+    uint64_t random = __builtin_ia32_rdtsc();
+    for (Group *g = library->groups.begin; g != library->groups.end; g++) {
+        const char *name = text_of(&g->name);
+        if (!begins(name, "race_") && !begins(name, "demo_race")) continue;
+        int64_t songs = g->songs.end - g->songs.begin;
+        if (g->order.end - g->order.begin != songs) continue;
+        const Entry *more = same(name, "race_bgm") ? find(extra, sizeof(extra)) : 0;
+        if (more && !for_races(more)) more = 0;
+        for (Text *s = g->songs.begin; more && s != g->songs.end; s++) {
+            const Entry *e = find(text_of(s), sizeof(e->song));
+            if (!e || for_races(e)) continue;
+            g_set_text(s, extra, sizeof(extra) - 1);
+            more = 0;
+        }
+        for (Text *s = g->songs.begin; s != g->songs.end;) {
+            const Entry *e = find(text_of(s), sizeof(e->song));
+            if (!e || g->songs.end - g->songs.begin == 1 || (for_races(e) && !is_double(g, s, e))) {
+                s++;
+                continue;
+            }
+            const Text *last = g->songs.end - 1; /* takes its place */
+            if (s != last) g_set_text(s, text_of(last), length(text_of(last)));
+            g->songs.end--;
+        }
+        if (g->songs.end - g->songs.begin == songs && !same(name, "race_bgm")) continue;
+        songs = g->songs.end - g->songs.begin;
+        g->order.end = g->order.begin + songs;
+        for (int32_t i = 0; i < songs; i++) {
+            random = random * 6364136223846793005u + 1442695040888963407u;
+            int32_t other = (int32_t)((random >> 33) % (uint32_t)(i + 1));
+            g->order.begin[i] = g->order.begin[other];
+            g->order.begin[other] = i;
+        }
     }
     return result;
 }

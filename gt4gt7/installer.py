@@ -10,7 +10,7 @@ import shutil
 import struct
 import sys
 
-from . import __version__
+from . import __version__, ai_paints
 from ._zstd import ensure_zstd_available, zstd_backend
 from .build_mod import build_and_write_bundle
 from .extractor import dump_vanilla_tables
@@ -584,6 +584,8 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
         photo.unlink()
     if photos:
         removed.append("gt4_used_*.jpg")
+    if ai_paints.remove_styles(paths.app_data_dir):
+        removed.append("livery/style/ (GT4 Career's paints)")
     if paths.weeks_dir.exists():
         shutil.rmtree(paths.weeks_dir)
         removed.append("gt4_weeks/")

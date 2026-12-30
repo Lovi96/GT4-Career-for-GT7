@@ -1,11 +1,11 @@
 /*
- * GT4 Career: save and resume for the endurance races.
+ * GT4 Career: save and resume for the long races (Endurance, 1000 Miles! and Formula GT).
  *
  * GT7 can restart a race from the middle (CompletedRaceInformation: laps, place and fuel of every car), but only its
- * Power Pack uses that. This does the same for our own endurance races, with our own file:
+ * Power Pack uses that. This does the same for our own long races, with our own file:
  *  - every time the player completes a lap, the race is written to gt4_resume.bin (one place per event);
  *  - when that event is started again with the same car, the race goes on from there: rolling start in the order of
- *    the last completed lap, everyone's laps and fuel, fresh tyres of the same type, the time of day, and the time or
+ *    the last completed lap (also in races with a standing start), everyone's laps and fuel, fresh tyres of the same type, the time of day, and the time or
  *    laps that are left. Retry, or Start after leaving to the race's menu, does the same;
  *  - finishing the race clears its place.
  * Cars are loaded in their usual order; only their start places and the engine's restore data differ. Offsets into the
@@ -52,10 +52,11 @@ extern uint32_t GAME_DAY;
 
 #define MAGIC   0x52345447u /* "GT4R" */
 #define CARS    20
-#define PLACES  16
 #define ENTRY   0xa0
 #define SECTORS 16          /* the game's own limit */
 #define BY_TIME 1
+#define GRID    0           /* start types */
+#define ROLLING 1
 #define DAY     86400000    /* ms */
 
 typedef struct {
@@ -83,9 +84,10 @@ typedef struct {
     Car      car[CARS];
 } Race;
 
-typedef struct { uint32_t magic, size; Race race[PLACES]; } File;
+typedef struct { uint32_t magic, size; } Head; /* of the file: size counts the head and its races, one per event */
+#define SIZE(places) (sizeof(Head) + (places) * sizeof(Race))
 
-extern const uint32_t rs_events[PLACES];
+extern const uint32_t rs_events[PLACES]; /* PLACES: set by the build. New events go last, a file may hold fewer */
 #pragma GCC visibility pop
 static const char PATH[] = "/data/gt7offline/gt4_resume.bin";
 static const char TMP[] = "/data/gt7offline/gt4_resume.tmp";
@@ -94,9 +96,9 @@ uint32_t rs_mode;           /* the running race is a resumed one */
 static uint32_t cur_event;  /* event of the running race when it is one of ours */
 static int32_t  last_lap, base_ms, over; /* base_ms: racing time before this start */
 static Race     cur;        /* the race that is being resumed, cars in slot order */
-static File     file;
-static struct { uint32_t event; uint16_t minutes, new_minutes; uint8_t hour, minute, new_hour, new_minute;
-                int32_t day_ms, new_day_ms; int32_t grid[48]; } old;
+static Race     one, other; /* the place that is read or written, and the others on their way to the new file */
+static struct { uint32_t event; uint16_t minutes, new_minutes; uint8_t hour, minute, new_hour, new_minute, grid_start;
+                int32_t day_ms, new_day_ms; int32_t grid[48]; float start_v; } old;
 static char     info[0xc0] __attribute__((aligned(16)));
 static char     entries[CARS][ENTRY] __attribute__((aligned(16)));
 static int32_t  sectors[CARS][2][SECTORS];
@@ -116,7 +118,7 @@ static uint32_t hash_str(char *s) {
 static uint32_t event_of(char *gp) {
     char *ev = PTR(gp, 0x348);
     uint32_t h = ev ? hash_str(ev + 8) : 0;
-    for (int i = 0; i < PLACES; i++)
+    for (uint32_t i = 0; i < PLACES; i++)
         if (rs_events[i] == h) return h;
     return 0;
 }
@@ -134,39 +136,50 @@ static char *score_of(char *live) {
     return PTR(b + 24 * (int64_t)I32(b, 0x14), 0x310);
 }
 
-static void read_file(void) {
-    int fd = g_open(PATH, 0, 0), ok = 0;
-    if (fd >= 0) {
-        ok = g_read_all(fd, &file, sizeof file) >= 0 && file.magic == MAGIC && file.size == sizeof file;
-        g_close(fd);
-    }
-    if (!ok) {
-        zero(&file, sizeof file);
-        file.magic = MAGIC;
-        file.size = sizeof file;
-    }
+static int open_file(uint32_t *places) {
+    Head h;
+    int fd = g_open(PATH, 0, 0);
+    *places = 0;
+    if (fd >= 0 && g_read_all(fd, &h, sizeof h) >= 0 && h.magic == MAGIC
+        && h.size - sizeof h <= PLACES * sizeof(Race)) /* unsigned: also no size below the head's */
+        *places = (h.size - sizeof h) / sizeof(Race);
+    return fd;
 }
 
-static void write_file(void) {
-    int fd = g_open(TMP, 0x601, 0777);
-    if (fd < 0) return;
-    int bad = g_write_all(fd, &file, sizeof file);
-    g_close(fd);
+/* the event's place of the file into `one`: is there a race in it? */
+static int read_place(uint32_t event) {
+    uint32_t places;
+    int fd = open_file(&places), ok = 0;
+    for (uint32_t i = 0; i < places && g_read_all(fd, &one, sizeof one) >= 0; i++)
+        if (rs_events[i] == event) {
+            ok = one.event == event;
+            break;
+        }
+    if (fd >= 0) g_close(fd);
+    return ok;
+}
+
+/* `one` into the event's place of the file, which keeps its other races */
+static void write_place(uint32_t event) {
+    static const Head h = {MAGIC, SIZE(PLACES)};
+    uint32_t places;
+    int to = g_open(TMP, 0x601, 0777);
+    if (to < 0) return;
+    int from = open_file(&places), bad = g_write_all(to, &h, sizeof h);
+    for (uint32_t i = 0; i < PLACES; i++) {
+        if (i >= places || g_read_all(from, &other, sizeof other) < 0) zero(&other, sizeof other);
+        bad |= g_write_all(to, rs_events[i] == event ? &one : &other, sizeof one);
+    }
+    if (from >= 0) g_close(from);
+    g_close(to);
     if (!bad) g_rename(TMP, PATH);
-}
-
-static Race *place_of(uint32_t event) {
-    for (int i = 0; i < PLACES; i++)
-        if (rs_events[i] == event) return &file.race[i];
-    return 0;
 }
 
 /* put the saved race into `cur`, its cars in the order they are loaded in now */
 static int load(uint32_t event, char *loader) {
-    read_file();
-    Race *r = place_of(event);
+    Race *r = &one;
     uint32_t n = car_count(loader), used = 0;
-    if (r->event != event || r->cars != n || n < 2 || n > CARS || r->laps < 2 || r->elapsed < 0 || r->day > GAME_DAY)
+    if (!read_place(event) || r->cars != n || n < 2 || n > CARS || r->laps < 2 || r->elapsed < 0 || r->day > GAME_DAY)
         return 0;
     cur = *r;
     for (uint32_t s = 0; s < n; s++) {
@@ -192,6 +205,10 @@ static void restore(char *gp, char *org, char *loader) {
             U16(race, 0x34) = old.minutes;
             U8(track, 0x34) = old.hour;
             U8(track, 0x35) = old.minute;
+        }
+        if (old.grid_start && I32(race, 0x08) == ROLLING) {
+            I32(race, 0x08) = GRID;
+            F32(race, 0x10) = old.start_v;
         }
         if (I32(org, START_TIME) == old.new_day_ms) I32(org, START_TIME) = old.day_ms;
         uint32_t same = 0;
@@ -219,6 +236,12 @@ static void resume(char *gp, char *org, char *loader) {
     U8(track, 0x34) = (uint8_t)(cur.local / 3600000);
     U8(track, 0x35) = (uint8_t)(cur.local / 60000 % 60);
     I32(org, START_TIME) = cur.daytime;
+    old.grid_start = I32(race, 0x08) == GRID;
+    if (old.grid_start) { /* the race is under way: no standing start any more */
+        old.start_v = F32(race, 0x10); /* a start speed of -1 = as fast as the start's own says */
+        I32(race, 0x08) = ROLLING;
+        F32(race, 0x10) = -1.0f;
+    }
     old.new_minutes = U16(race, 0x34);
     old.new_hour = U8(track, 0x34);
     old.new_minute = U8(track, 0x35);
@@ -298,11 +321,9 @@ char *rs_entry(char *impl, char *car, int32_t *grid) {
 
 static void clear_place(void) {
     over = 1;
-    read_file();
-    Race *r = place_of(cur_event);
-    if (!r->event) return;
-    zero(r, sizeof *r);
-    write_file();
+    if (!read_place(cur_event)) return;
+    zero(&one, sizeof one);
+    write_place(cur_event);
 }
 
 /* is the race over? `lap` is the leader's (1 = first lap), `now` ms since this start */
@@ -346,8 +367,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
         return;
     }
 
-    read_file();
-    Race *r = place_of(cur_event);
+    Race *r = &one;
     zero(r, sizeof *r);
     r->event = cur_event;
     r->day = GAME_DAY;
@@ -387,7 +407,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
             copy(c->sector, t + 0x110, sizeof c->sector);
         }
     }
-    write_file();
+    write_place(cur_event);
 }
 
 /* a car has finished, or was taken out: only a race at its end loses its place */

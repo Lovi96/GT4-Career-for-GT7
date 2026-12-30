@@ -713,6 +713,10 @@ def build_gt4_text_bin(
         gp_code = str(json.loads(gp_file.read_text(encoding="utf-8"))["GTParameter::EventParameter"].get("EventCode") or "")
         for cand in {gp_code, rc.get("title_code", "")} - {""}:
             pp_map[fnv1a_32(cand)] = (cand, suggested_pp(rc), (1 if rc.get("championship") else 0) | (rc["lic"] & 0x7) << 1)
+    # The dealers' lines about cars GT7 never sold in their shop
+    from .dealer_lines import dealer_texts
+    for page, key, val in dealer_texts(dms_dir):
+        add_text(page, key, val)
     # Active-book progress in the World Circuits label (native, see native/gt4_book_progress_173.S):
     # EventPP marks each hall race (id ^ "GT4H") with races << 8 | its book's Cafe ordinal, and text entries
     # 0x47340000 + quest id hold chr(0x20 + races) + chr(0x1F + ordinal & 127) + "Name %p/N".

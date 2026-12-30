@@ -2,6 +2,99 @@
   GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
 ================================================================================
 
+1.4.0  (30 December 2026)
+--------------------------------------------------------------------------------
+
+NEW
+
+* New! Bring any car to three more events, as in GT4. Their rivals are the same.
+  - Tuning Car Grand Prix: buy a street car and tune it yourself. Until now only
+    27 ready-made tuner cars were let in.
+  - All Japan GT Championship: no longer only Japanese cars.
+  - Formula GT World Championship: no longer only formula cars. Good luck with
+    anything else!
+
+* New! GT4's time of day. The sun stands as high as it did on that track in GT4:
+  Route 5 is raced at night, Hong Kong and Seattle in the evening sun. Only the
+  races at SUGO all start at 2 pm, because that track has no lights.
+
+* New! One prize car for every Special Conditions event. Easy, Normal and Hard
+  of each rally, the snow events and Tsukuba Wet have their own book at the Cafe
+  and their own prize car now, as in GT4. You no longer have to win all three to
+  get any car. If you have already turned in one of the old books, it counts as
+  Easy. Normal and Hard show up as new books, and your wins in them still count.
+
+* New! 1000 Miles! and Formula GT save themselves every lap, too: quit one of
+  their races and go on later with the same car. A race with a standing start
+  goes on with a rolling one. Endurance races you have already saved keep
+  working.
+
+* New! Jump through the menu books with L1 and R1: from the first book to the
+  first [B] event, then [A], [IB], [IA], [S], Special Conditions, Endurance and
+  the last book, and back. It works in the archive, too. Categories you have
+  finished are skipped.
+
+* New! Colourful RX-8 races. GT7's RX-8 only comes in white, grey and black. The
+  rivals have 12 more paints now, among them TVR's Reflex Purple, Reflex Spice,
+  Crystal Topaz Pearlescent and Chameleon Blue. In the NR-A RX-8 Cup no two
+  rivals have the same one, and the four TVR cars start at the front with
+  Reflex Purple on pole.
+
+FIXES
+
+* Fixed a bug that kept the sky clear while it rained. Rain comes with clouds
+  now.
+
+* Fixed a bug that made the used car dealer and the Legend Cars show the name of
+  a text ("Buddy_ContentCar_UsedCarOwner_...") for almost 100 cars GT7 never
+  sold there. They have something to say about every car now.
+
+* Fixed a bug that left races of the menu book opened before in books with only
+  one or two races. Those show only their own races now.
+
+* Fixed long book titles running into the line above.
+
+* GT4 Music Converter: fixed a bug that made the songs start somewhere in the
+  middle, fade out and change suddenly in many menus, such as the used car
+  dealer and the tuning shop. They start at their beginning now and go round as
+  in GT4.
+
+* GT4 Music Converter: fixed a bug that made some songs come up again and again
+  in races: "So Long Baby Goodbye" stood in for four of GT7's. Each of GT4's
+  race songs is in the list once now, in a new order every time you start the
+  game.
+
+* GT4 Music Converter: fixed two of GT4's menu tunes turning up in races.
+
+  Run the converter again to get all three; it keeps the songs it has made.
+
+BALANCE CHANGES
+
+* Grand Canyon Rally Hard was far too easy, because GT7's drivers are slow on
+  dirt. The rivals in both of its races are 7% faster now, the way GT7's own
+  hard rally races do it.
+
+* The rivals in the rallies on tarmac (Citta di Aria, Costa di Amalfi and
+  George V Paris) were on racing mediums. They are on GT4's tyres now: sports
+  mediums on Easy and Normal, racing hards on Hard. The suggested PP and the
+  A-Spec points follow: 523 on Easy (was 502), 636 on Normal (was 665) and 704
+  on Hard (as before).
+
+* The one-hour races of The Human Comedy paid far too much: 500,000 for gold.
+  They pay 25,000 to 100,000 now.
+
+* Drag races and drifting paid as much as a proper race, 7,500 for gold. They
+  pay 1,000 now, like The Pass in GT4. So do the small cone tests.
+
+* The long missions weren't worth the time: 10,000 for gold. 30 laps of Tsukuba
+  pay 25,000 now, the race at Bathurst 30,000, 24 minutes of Le Mans 40,000 and
+  30 minutes of the High Speed Ring 50,000.
+
+* Slipstream missions 3 and 4 pay 10,000 like in GT4 (was 7,500), and the
+  fuel-saving missions pay 7,500 to 10,000 (was 1,000 to 5,200). Silver pays 60%
+  of gold and bronze 40% in every mission.
+
+
 1.3.2  (29 December 2026)
 --------------------------------------------------------------------------------
 

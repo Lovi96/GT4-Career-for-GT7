@@ -185,13 +185,19 @@ AI_TYRES = {
     **dict.fromkeys(("formula_gt", "circuit_tour"), "RACING_SOFT"),
 }
 # GT7 has standing water and wet tyres, GT4 had neither: racing slicks would be undrivable
-AI_TYRE_SURFACE = {"tarmac": "RACING_MEDIUM", "wet": "RAIN_INTERMEDIATE", "dirt": "DIRT", "snow": "SNOW"}
+AI_TYRE_SURFACE = {"wet": "RAIN_INTERMEDIATE", "dirt": "DIRT", "snow": "SNOW"}
+# rallies on tarmac, Easy to Hard: GT4's rivals ran S2, S2 (its two old rally cars R1) and R1, its hardest racing tyre
+AI_TYRES_RALLY = ("SPORTS_MEDIUM", "SPORTS_MEDIUM", "RACING_HARD")
 
 
 def ai_tyre(key):
     """AI tyre category of a hall event or one-make."""
     return AI_TYRES.get(key, "SPORTS_MEDIUM")
 
+
+# The other events whose races are saved every lap, like the endurance races (native/endurance_resume.c, which has to
+# be built again when this changes): 85 minutes to 4.5 hours a race, all others are under 25 minutes.
+SAVED_EVENTS = ("1000_miles", "formula_gt")
 
 # (tyre wear, fuel use) of the events whose races outlast a set of tyres in GT4; all other events run 1x.
 # GT4 wore tyres at one rate everywhere: a set lasted about 77 / 51 / 36 / 25 km on R1 / R2 / R3 / R4 and 60-100 km
@@ -302,13 +308,12 @@ EVENTS: list[dict] = [
            "celica_gt_four_94", "lancer_evo3_gsr_95", "rx7_gtx_90"]),
     ev("tuning_gp", "Tuning Car Grand Prix", "Professional Hall", "silvia", 2, T_ROAD_MID, 130, 6, 30000,
        "amuse_nismo_380_super_leggera_xx", gt4_prize="Option Stream Z '04",
-       note="GT4: tuner cars, no tyre limit. GT7's tuner cars (Amuse, Mine's, NISMO, RE Amemiya, Tommi Makinen, Rocket Bunny) make the list.",
+       note="GT4: no entry rule at all, only the rivals are tuner cars. Here they are GT7's: Amuse, Mine's, NISMO, RE Amemiya, Rocket Bunny...",
        races=[R("Apricot Hill", True, 3), R("Fuji 80s/90s", False, 3), R("Tokyo R246", False, 2),
               R("El Capitan", True, 3, on=PANORAMA), R("Tsukuba", False, 5)],
        ai=["levin_gt_tuned_xx", "trueno_gt_apex_shigeno_00", "roadster_89_rm", "civic_r_97_rm", "sileighty_xx",
            "rcr_civic_xx", "lancer_evo6_tommi_gsr_scp_00", "datsun_240z_fugu_z_xx", "amemiya_fd3s_rx7_xx",
-           "amuse_s2000_gt1_turbo_xx", "mines_r34_n1_base_06", "nismo_r34_gtr_z_05", "nismo400r_95"],
-       reg=dict(AllowedCars="TUNERS")),
+           "amuse_s2000_gt1_turbo_xx", "mines_r34_n1_base_06", "nismo_r34_gtr_z_05", "nismo400r_95"]),
     ev("na_sport", "Sport Car Race NA", "Professional Hall", "european_fr_550", 1, T_ROAD_MID, 125, 6, 20000,
        "nsx_r_02", gt4_prize="NSX Type-R Concept",
        races=[R("Infineon (sports)", False, 3, on=BARCELONA), R("Apricot Hill", True, 3, on=RED_BULL), R("Twin Ring Motegi Road", False, 3),
@@ -406,9 +411,8 @@ EVENTS: list[dict] = [
               R("Cote d'Azur", False, 78, on=MONZA), R("Seoul Central", False, 113, on=INTERLAGOS), R("Infineon (sports)", False, 76, on=RED_BULL),
               R("Laguna Seca", False, 85), R("Twin Ring Motegi Road", False, 64), R("Nordschleife", False, 15),
               R("El Capitan", False, 64, on=SPA), R("Fuji 2005", False, 67), R("Suzuka", False, 53)],
-       # only Formula 1 cars, as in GT4 (its whole grid was the Formula Gran Turismo); the entry list stays wider
-       ai=["f1500t_a_xx", "f3500_a_xx", "f3500_b_xx"],
-       reg=dict(AllowedCars="FORMULA")),
+       # only Formula 1 cars, as in GT4 (its whole grid was the Formula Gran Turismo). The player may bring any car.
+       ai=["f1500t_a_xx", "f3500_a_xx", "f3500_b_xx"]),
     ev("circuit_tour", "Real Circuit Tour", "Extreme Hall", "wtc_700", 4, T_GR4, 150, 12, 80000,
        "gtr_17_sc", gt4_prize="Nissan Skyline Coupe Pace Car",
        races=[R("Suzuka", False, 6), R("Twin Ring Motegi Road", False, 8), R("Tsukuba", False, 15),
@@ -568,8 +572,7 @@ EVENTS: list[dict] = [
               R("Suzuka", False, 5)],
        ai=["castrol_toms_supra_97", "penzoil_gtr_99", "castrol_nsx_00", "xanavi_nismo_gtr_08",
            "petronas_toms_sc430_08", "epson_nsx_08", "motul_autech_gtr_16", "raybrig_nsx_concept_gt_16",
-           "au_toms_rc_f_16"],  # GT500 only, as in GT4
-       reg=dict(Countries=["jp"])),
+           "au_toms_rc_f_16"]),  # GT500 only, as in GT4, but the player may bring any car
     ev("70s_classics", "Japanese 70's Classics", "Japanese Hall", "neoclassic", 1, T_HISTORIC, 110, 5, 15000,
        "kpgc10_skyline_gtr_70", gt4_prize="Nissan Skyline 2000GT-R (KPGC10) '70",
        note="GT7 has few Japanese 1970s road cars, so the field repeats them.",
@@ -605,7 +608,7 @@ EVENTS: list[dict] = [
 ]
 
 # Special Conditions: one book per GT4 event, its Easy / Normal / Hard tiers each run forward and in
-# reverse (Tsukuba Wet: one race per tier). Easy pays the Easy prize, etc.; the book pays all three. The most
+# reverse (Tsukuba Wet: one race per tier). Each difficulty is a book of its own with one prize car. The most
 # valuable car goes to Hard, as in GT4. metres: length of GT4's track, for races of GT4's distance.
 AI_RALLY_ROAD = ["impreza_wrx_sti_04", "lancer_evo9_mr_gsr_06", "delta_hf_integrale_evo_91", "celica_gt_four_94",
                  "escort_rs_cosworth_92", "gr_yaris_rz_hp_20", "lancer_evo5_gsr_98", "impreza_coupe_wrx_sti6_99",
@@ -630,7 +633,8 @@ AI_GT3 = ["_911_rsr_17", "_458_italia_gt3_13", "r8_lms_15", "mercedes_amg_gt_gt3
 
 
 def sp(key, name, logo, surface, fwd, rev, prizes, gt4_prizes, metres, p1s=(8000, 15000, 30000)):
-    return dict(key=key, name=name, logo=logo, surface=surface, fwd=fwd, rev=rev, prizes=prizes,
+    # book_name: the Cafe book's, without the hint that would make the longest titles too long
+    return dict(key=key, name=name, book_name=name.removesuffix(" (Yosemite)"), logo=logo, surface=surface, fwd=fwd, rev=rev, prizes=prizes,
                 gt4_prizes=gt4_prizes, p1s=p1s, metres=metres)
 
 
@@ -670,6 +674,11 @@ SPECIALS: list[dict] = [
        ["Infiniti FX45 Concept '02", "Subaru Impreza Rally Car '01", "Lancia Stratos Rally Car '77"], metres=3220),
 ]
 
+# Extra pace in % for every rival of a Special Conditions book, on all three difficulty settings. GT7's AI is slow on
+# dirt: at the Grand Canyon its best car needed 3:56 a lap where a player in a stock 205 Turbo 16 needed 3:33. GT7's own
+# hard rally races speed their rivals up the same way (3 for all, up to 6 more for single drivers).
+SPECIAL_PACE: dict[tuple[str, str], float] = {("grand_canyon", "Hard"): 7.0}
+
 # Allowed-car lists for GT4 restrictions GT7 has no rule for.
 ALLOWED: dict[str, list[str]] = {
     "ROADSTERS": ["mr2_gts_97", "roadster_89", "roadster_89_rm", "roadster_s_15", "roadster_nra_22", "msr_roadster_12r_25",
@@ -687,13 +696,6 @@ ALLOWED: dict[str, list[str]] = {
                "kangoo_01",
                "cx30_x_s_21", "c_hr_s_18", "qashqai_tekna_190_e_22", "_2008_allure_21", "captur_s_21",
                "espace_f1_95", "ambulance_himedic_21"],
-    "TUNERS": ["levin_gt_tuned_xx", "trueno_gt_apex_shigeno_00", "roadster_89_rm", "civic_r_97_rm", "sileighty_xx",
-               "rcr_civic_xx", "lancer_evo6_tommi_gsr_scp_00", "datsun_240z_fugu_z_xx", "amemiya_fd3s_rx7_xx",
-               "amuse_s2000_gt1_turbo_xx", "amuse_nismo_380_super_leggera_xx", "mines_r34_n1_base_06",
-               "nismo_r34_gtr_z_05", "nismo400r_95", "s_fr_racing_16",
-               "toyota_86_grmn_16", "camaro_z28_race_xx", "chc_67_chevy_nova_xx", "eckert_mustang_mach_40_xx",
-               "gac_maverick_71_xx", "roadster_shop_rampage_xx", "bruce_levens_ford_gt51_coupe_xx", "rgt_42_16",
-               "ctr3_07", "dmc12_stage2_04", "falken_turn14_brz_17", "gr_86_drift_24"],
     "BOXERS": ["volkswagen_1200_66", "typ2_t1_sambabus_62", "brz_s_15", "brz_s_21", "brz_sti_sport_18",
                "toyota_86_gt_15", "toyota_86_gt_16", "toyota_86_grmn_16", "gr_86_rz_21", "impreza_wrx_sti_04",
                "impreza_coupe_wrx_sti6_99", "impreza_22b_98", "wrx_sti_s_14", "_911_carrera_rs_73",
@@ -707,10 +709,6 @@ ALLOWED: dict[str, list[str]] = {
                "_917_ll_14", "_962c_88", "brz_rd_sport_21", "toyota_86_gt4m_xx", "toyota_86_gtbm_xx",
                "impreza_wrc_98", "wrx_sti_man_tt_16", "wrx_gt3m_xx", "wrx_gt4m_xx", "wrx_gtbm_xx",
                "wrx_gtbm_road_xx", "subaru_vision_gt_14"],
-    "FORMULA": ["dallara_sf19_honda_19", "dallara_sf19_toyota_19", "dallara_sf23_honda_23", "dallara_sf23_toyota_23",
-                "f1500t_a_xx", "f3500_a_xx", "f3500_b_xx", "x2014_std_14", "x2014_jr_14", "x2019_comp_19",
-                "mp4_4_88", "ra_272_65", "w196r_monopost_55", "chaparral_2j_race_70",
-                "x2019_comp_19_25anv"],
     "BRIT_LIGHT": ["caterham_seven_sl_r500_12", "mono_16", "sr3_sl_13", "morris_mini_cooper_s_970_65",
                    "db3s_53", "d_type_54", "xj13_66"],
     # cars that raced in or with the DTM since 2000, the BMWs and GT3s close to one that did, the TT Cup (it ran at DTM

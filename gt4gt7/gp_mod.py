@@ -282,16 +282,43 @@ EXACT_LICENSE_BY_STEM: dict[str, int] = {
 }
 
 
+# Credits for gold in GT7's missions. GT4 (its own race data) pays 1,000 for The Pass (a stretch of a lap), 10,000 for
+# a 3 Lap Battle, 7,500 for the first two Slipstream Battles and 10,000 for the other two, 7,500 for the first five
+# 1 Lap Magic missions (Honda and Mazda Showdown among them) and 10,000 for the next four. Missions GT4 didn't have
+# follow the same idea: a stretch of a lap 1,000, a whole lap 7,500 or 10,000, long races by GT4's pay per hour.
+GT4_MISSION_PAY: dict[str, int] = {
+    "mission_slipstream_01": 7_500, "mission_slipstream_02": 7_500,
+    "mission_slipstream_03": 10_000, "mission_slipstream_04": 10_000,
+    "mission_1lap_01": 7_500, "mission_1lap_02": 7_500, "mission_1lap_03": 7_500,  # Nissan, Mazda, Honda Showdown
+    "mission_1lap_04": 10_000, "mission_1lap_05": 10_000,                          # Ferrari, Porsche Showdown
+    # drag races and drifting: seconds long
+    **dict.fromkeys(("mission_drag1_0-400_CustomCar", "mission_drag2_0-400_CustomCar", "mission_drag3_0-400_CustomCar",
+                     "mission_drag4_0-1000_CustomCar", "mission_drift_01", "mission_drift_02", "mission_drift_03",
+                     "mission_drift_04", "mission_drift_05"), 1_000),
+    "MSM_POEM_PylonChallenge_pylon0001-2": 1_000, "pylon0024": 1_000,  # Cone Knockdown 1 and 2
+    "MSM_POEM_PylonChallenge_pylon0001-1": 7_500,                      # Cone Knockdown 3, a whole lap
+    "mission_eco_01": 7_500, "ecochallenge3": 10_000,                  # Least Fuel, Fastest Lap 1 and 2
+    "mission_mileage_01": 7_500, "ecommailage02": 10_000,              # Least Fuel, Longest Lap 1 and 2
+    # races of 20 to 30 minutes, by the same pay per hour as the endurance races below
+    "mission_race_07": 30_000,                # Bathurst Gr.3 Battle, 20 minutes
+    "mission_race_tsukuba_30laps": 25_000,    # road cars, about 30 minutes
+    "mission_race_lemans_24min": 40_000, "mission_race_highspeedring_30min": 50_000,  # racing cars
+    # The Human Comedy, one hour each. GT4 per hour: Roadster 4h 25,000, Nurburgring 4h 50,000, Tokyo R246 300 km
+    # (about two hours in racing cars) 100,000.
+    "mission_endurance_1_01": 25_000, "mission_endurance_1_03": 25_000, "mission_endurance_1_06": 25_000,
+    "mission_endurance_1_02": 50_000, "mission_endurance_1_04": 50_000, "mission_endurance_1_05": 50_000,
+    "mission_endurance_1_07": 100_000, "mission_endurance_1_08": 100_000,
+}
+
+
 def gt4_mission_prize(code: str, gt7_gold: int) -> int:
-    """GT4 Driving Mission prize (credits) for a GT7 mission event code."""
+    """Credits for gold in a GT7 mission: GT4_MISSION_PAY, else by type, else by GT7's own size."""
+    if code in GT4_MISSION_PAY:
+        return GT4_MISSION_PAY[code]
     if code.startswith("mission_pass_"):
-        return 1_000          # GT4 missions 1-10, The Pass
+        return 1_000          # The Pass
     if code.startswith("mission_race_"):
-        return 10_000         # GT4 missions 11-20, 3 Lap Battle (catch up and win)
-    if code.startswith("mission_slipstream_"):
-        return 7_500          # GT4 missions 21-24, Slipstream Battle
-    if code.startswith("mission_1lap_"):
-        return 10_000 if code[-2:] in ("04", "05") else 7_500  # GT4 missions 25-34, 1 Lap Magic
+        return 10_000         # 3 Lap Battle
     if gt7_gold <= 5_000:
         return 1_000
     if gt7_gold <= 20_000:
@@ -568,11 +595,8 @@ def transform_race_json(
             flags["license_gated"] = 1
         return data, flags
 
-    # 0b3a. GT4 career fork: Mission Hall events pay GT4 Driving Mission money (gran-turismo.fandom.com
-    #       "Driving Missions (GT4)"): The Pass 1,000; 3 Lap Battle 10,000; Slipstream Battle 7,500;
-    #       1 Lap Magic 7,500 (first five) / 10,000 (last five). Gold gets it; silver 60%, bronze 40%.
-    #       GT7-only mission types get the GT4 tier nearest their GT7 size. Endurance untouched.
-    if code.startswith("mission_") and not code.startswith("mission_endurance_"):
+    # 0b3a. GT4 career fork: the missions pay GT4 money. Gold gets it; silver 60%, bronze 40%.
+    if code.startswith("mission_") or code in GT4_MISSION_PAY:
         pt = ep.get("PrizeTable")
         if isinstance(pt, list) and any(x > 0 for x in pt):
             gold = gt4_mission_prize(code, max(pt))
@@ -580,7 +604,8 @@ def transform_race_json(
             if new_pt != pt:
                 ep["PrizeTable"] = new_pt
                 flags["payout"] = 1
-        return data, flags
+        if not code.startswith("mission_endurance_"):  # those get their other changes further down
+            return data, flags
 
     # 0b3. Missions (Option 1B): scale non-endurance Mission challenge payouts to 35% (rounded to 100 Cr)
     #      so early Mission sets (Magic Mountain, etc.) stay in balance with Act-1 cup rewards!
