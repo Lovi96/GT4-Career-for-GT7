@@ -481,3 +481,12 @@ void rs_finish(char *mode, int32_t slot) {
         if (I32(recs + s * 0xad0, 0x84) > most) most = I32(recs + s * 0xad0, 0x84);
     if (at_end(race, most, I32(PTR(impl, 0x1748), 0x30))) clear_place();
 }
+
+/* GT7 sometimes hands its score the same finished lap twice: the lap table then shows that time in two rows and every
+ * later lap one row too low, and the laps in the lead count double. `event` is what is about to be entered for a car;
+ * is it the lap that was entered last? */
+_Bool rs_twice(char *score, int32_t slot, char *event) {
+    if (slot < 0 || slot >= CARS || !(U8(event, 5) & 1) || I16(event, 2) < 2) return 0;
+    char *t = PTR(score, 0x310 + 24 * I32(score, 0x14)) + 0x20 + slot * 0x238;
+    return U16(t, 0x60) == U16(event, 2) && U8(t, 0x7e) == U8(event, 4) && I32(t, 0x70) == I32(event, 0x10);
+}

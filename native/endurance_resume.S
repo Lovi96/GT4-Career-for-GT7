@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -132,6 +132,23 @@ hook_lock:                      # start of the setter of a widget's `insensitive
 .endif
   jmp g_lock_rest
 
+hook_score:                     # entry of what enters a passed line in the score (RVA 0x368b8e0): score, slot, event
+  push rdi
+  push rsi
+  push rdx
+  call rs_twice
+  pop rdx
+  pop rsi
+  pop rdi
+  test al,al
+  jnz 1f
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_score_rest
+1:
+  ret
+
 GAME g_next_phase
 GAME g_stored_entry
 GAME g_lap_rest
@@ -154,3 +171,4 @@ GAME g_insert_child
 GAME g_pack_alignment_y
 GAME g_lock_rest
 GAME g_set_sky
+GAME g_score_rest

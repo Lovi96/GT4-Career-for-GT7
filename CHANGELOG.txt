@@ -77,6 +77,9 @@ FIXES
 * Fixed a bug that set the clock back to the start of the race when you went on
   with a saved one. The sun or the night is where you left it now.
 
+* Fixed a bug that could put the same lap into the lap table of a long race
+  twice, so every later lap time stood in the wrong row.
+
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.
 
