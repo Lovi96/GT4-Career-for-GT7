@@ -87,8 +87,10 @@ FIXES
   rain, with everyone on wet tyres. The water and the puddles come back now, on
   and off the racing line. Races saved before this version still start dry.
 
-* Fixed a bug that could put the same lap into the lap table of a long race
-  twice, so every later lap time stood in the wrong row.
+* Fixed a bug that kept the lap timer at 0:00.000 for the whole first lap after
+  loading a long race.
+* Fixed a bug that put lap times into the wrong rows of the lap table after
+  loading a long race.
 
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.

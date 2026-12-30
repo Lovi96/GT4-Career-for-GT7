@@ -123,6 +123,9 @@ static char     entries[CARS][ENTRY] __attribute__((aligned(16)));
 static int32_t  sectors[CARS][2][SECTORS];
 static uint16_t standings[CARS];
 static char    *race_org;   /* the resumed race's organizer */
+/* the player's last time over the line: the score and clock they are counted in (0 = not one of our races), the lap it
+   began (0 = not known), the racing time there as the game has measured it, and by its clock */
+static struct { char *score, *live; int32_t slot, lap, total, now; } line;
 
 static void copy(void *d, const void *s, uint32_t n) { __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) :: "memory"); }
 static void zero(void *d, uint32_t n) { __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(0) : "memory"); }
@@ -361,8 +364,35 @@ static void resume(char *gp, char *org, char *loader) {
     g_set_restore(PTR(org, RACE_MGR), info);
 }
 
+static void watch_line(char *live, int32_t slot) {
+    char *score = score_of(live) ? PTR(PTR(live, 0x11b8), 8) : 0;
+    if (score == line.score && slot == line.slot) return;
+    line.score = score;
+    line.live = live;
+    line.slot = slot;
+    line.lap = 0;
+}
+
+/* A resumed race's cars pass the start line just before the start. The game times a lap from the line only when it is
+   passed after the start: the whole first lap would have no time (the clock on the screen stands at 0:00.000). So count
+   it from where the car was on the line. */
+#define NO_LAP_TIME 0x38d
+static int32_t time_first_lap(char *rec, int32_t lap, float length) {
+    float v = F32(rec, 0x70), speed = F32(rec, 0x34c); /* m behind the line; the highest speed so far, m/s */
+    int32_t c = I16(rec, 0x8e) ? I16(rec, 0x8e) : I32(rec, 0x84), since = 0;
+    if (c != lap || !(v < length * 0.5f)) return -1; /* not there yet: the game does it */
+    if (v > 0.0f && speed > 5.0f && v < speed * 20.0f) since = (int32_t)(v / speed * 1000.0f);
+    if (U8(rec, NO_LAP_TIME)) {
+        I32(rec, 0x148) = -since; /* when the lap began */
+        U8(rec, 0x140) = 1;       /* it is timed */
+        U8(rec, NO_LAP_TIME) = 0;
+    }
+    return since;
+}
+
 /* a race (or practice, qualifying ...) is about to start; also after Retry */
 void rs_phase(char *mode) {
+    line.score = 0;
     int32_t state = I32(mode, 0x1a4);
     char *gp = g_params();
     uint32_t event = state == 6 || state == 10 ? event_of(gp) : 0;
@@ -403,6 +433,20 @@ void rs_start(char *mode) {
     }
 }
 
+/* the light goes green: the game's race clock starts at 0 */
+void rs_green(char *impl) {
+    if (!rs_mode || impl != PTR(PTR(race_org, RACE_MGR), 0x48)) return;
+    char *live = PTR(impl, 0x1748), *recs = PTR(impl, 0x19b8);
+    for (uint32_t s = 0; s < cur.cars; s++) {
+        int32_t since = time_first_lap(recs + s * 0xad0, cur.car[s].laps, F32(PTR(impl, 0x1760), 0x180));
+        if (!cur.car[s].player) continue;
+        watch_line(live, (int32_t)s);
+        line.lap = since < 0 ? 0 : cur.car[s].laps;
+        line.total = -since;
+        line.now = -since;
+    }
+}
+
 /* start place and stored state of a car when its race is resumed (the game itself puts slot k on place k) */
 char *rs_entry(char *impl, char *car, int32_t *grid) {
     uint32_t slot = U32(car, 8);
@@ -436,6 +480,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     float length = F32(PTR(impl, 0x1760), 0x180);
     uint32_t n = car_count(loader);
     if (n < 2 || n > CARS || (uint32_t)slot >= n || !(length > 100.0f)) return;
+    watch_line(live, slot);
 
     double at[CARS], first = -1e30;
     for (uint32_t s = 0; s < n; s++) {
@@ -526,13 +571,36 @@ void rs_finish(char *mode, int32_t slot) {
     if (at_end(race, most, I32(PTR(impl, 0x1748), 0x30))) clear_place();
 }
 
-/* GT7 sometimes hands its score the same finished lap twice: the lap table then shows that time in two rows and every
- * later lap one row too low, and the laps in the lead count double. `event` is what is about to be entered for a car;
- * is it the lap that was entered last? */
-_Bool rs_twice(char *score, int32_t slot, char *event) {
-    if (slot < 0 || slot >= CARS || !(U8(event, 5) & 1) || I16(event, 2) < 2) return 0;
-    char *t = PTR(score, 0x310 + 24 * I32(score, 0x14)) + 0x20 + slot * 0x238;
-    return U16(t, 0x60) == U16(event, 2) && U8(t, 0x7e) == U8(event, 4) && I32(t, 0x70) == I32(event, 0x10);
+/* `event` (a car has passed the line or a sector) is about to be entered in the score. In a resumed race the game's own
+   lap table goes wrong: it is one row short from the start, and some laps come with the time of the lap before, or twice.
+   So keep the player's laps right here: each goes into its own row, with the time since the last pass of the line where
+   the game has none or the old one. Is the event one to leave out? */
+#define ROWS 0x3ff
+_Bool rs_line(char *score, int32_t slot, char *event) {
+    if (!line.score || score != line.score || slot != line.slot || !(U8(event, 5) & 1)) return 0;
+    char *board = PTR(score, 0x310 + 24 * I32(score, 0x14)), *tables = PTR(board, 0x3500);
+    int32_t lap = I16(event, 2), now = I32(line.live, 0x30), total = I32(event, 0x78), ms = I32(event, 0x10);
+    if (line.lap && lap == line.lap) {
+        if (now - line.now < 5000) return 1; /* the same pass again */
+        I16(event, 2) = (int16_t)++lap;      /* a new one with the old lap */
+    }
+    _Bool known = line.lap && lap > line.lap;
+    if (total <= 0 || total >= NO_TIME || (known && total <= line.total)) total = known ? line.total + now - line.now : now;
+    int32_t took = total - line.total, laps = lap - line.lap; /* since the last pass */
+    if (known && laps == 1 && took > 0 && (ms <= 0 || ms >= NO_TIME || ms == I32(board + 0x20 + slot * 0x238, 0x70)))
+        I32(event, 0x10) = ms = took;
+
+    char *table = tables ? PTR(tables, 8) + slot * 0x2730 : 0;
+    if (table && table + 0x2730 <= PTR(tables, 0x10) && lap >= 2 && lap - 2 < ROWS) {
+        uint32_t row = (uint32_t)lap - 2; /* where this lap goes: the first one is row 0 */
+        for (uint32_t k = U16(table, 0xa); k < row; k++) I64(table, 0x10 + 8 * k) = 0;
+        if (known && laps == 2 && row && U16(table, 0xa) < row && took - ms > 0) I32(table, 0x10 + 8 * (row - 1)) = took - ms;
+        U16(table, 0xa) = (uint16_t)row;
+    }
+    line.lap = lap;
+    line.total = total;
+    line.now = now;
+    return 0;
 }
 
 static char *put(char *to, const char *words, int64_t n) {

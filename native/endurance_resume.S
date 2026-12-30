@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -72,6 +72,16 @@ hook_race_start:                # call that reports a race start (RVA 0x385cbde)
   pop rdi
   jmp g_send_race_start
 
+hook_green:                     # call that starts the race clock (RVA 0x1d3148f): race manager's impl, time
+  push rdi
+  push rsi
+  sub rsp,8
+  call rs_green
+  add rsp,8
+  pop rsi
+  pop rdi
+  jmp g_start_clock
+
 hook_quests:                    # the scripts' call of GetCafeQuests (RVA 0x216e39): map in rsi, three flags behind it
   push rsi
   push rdx
@@ -136,7 +146,7 @@ hook_score:                     # entry of what enters a passed line in the scor
   push rdi
   push rsi
   push rdx
-  call rs_twice
+  call rs_line
   pop rdx
   pop rsi
   pop rdi
@@ -169,6 +179,7 @@ GAME g_stored_entry
 GAME g_lap_rest
 GAME g_finish_rest
 GAME g_send_race_start
+GAME g_start_clock
 GAME g_params
 GAME g_set_restore
 GAME g_fill_entry
