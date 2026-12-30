@@ -102,6 +102,8 @@ def _race_length(e: dict, r: dict) -> tuple[int, float]:
     track = r["gt4"].removesuffix(" (reverse)")
     same = track in GT4_TRACKS_IN_GT7 and r["code"] in SUB[track]
     laps = r["gt4_laps"] if same else _gt4_laps(r["gt4_laps"], GT4_TRACK_M[track], r["code"])
+    if laps == 1 < r["gt4_laps"] and metres < 10_000:  # one lap feels too short where GT4 had two or more (not on Route X)
+        laps = 2
     return laps, laps * metres / (e["kph"] / 3.6) / 60
 
 

@@ -140,6 +140,13 @@ BALANCE CHANGES
   Sports 800, the Abarth 1500 and the Honda S800. The Shelby G.T.350, the De
   Tomaso Mangusta and the Corvettes C1 and C3 L46 race in their place now.
 
+* 13 races were over after a single lap, although GT4 ran two or three: on a
+  track that stands in for one of GT4's, the laps follow GT4's distance. They
+  have 2 laps now: Sunday Cup 5, FF Challenge 3, World Classic Car Series 4, La
+  Festa Italiano 2, Europe Classic Car League 3, Club "RE" 3 and 4, Megane Cup 2
+  and 5, Alpine Cup 3, GTI Cup 3, Shelby Cobra Cup 1 and Mini Mini Sports
+  Meeting 1. The Route X races keep their one lap of 30 km.
+
 * The one-hour races of The Human Comedy paid far too much: 500,000 for gold.
   They pay 25,000 to 100,000 now.
 
