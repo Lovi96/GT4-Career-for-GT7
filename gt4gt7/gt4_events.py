@@ -352,7 +352,7 @@ EVENTS: list[dict] = [
        races=[R("Seattle", False, 3, on=BRANDS_INDY), R("Tsukuba", False, 5), R("Grand Valley East", True, 4),
               R("Hong Kong", True, 4, on=BROAD_BEAN), R("Twin Ring Motegi East", False, 4)],
        ai=["_500_f_68", "twingo_93", "aqua_s_11", "swift_sports_17", "abarth_500_09", "mini_cooper_s_06",
-           "polo_gti_14", "_208_gti_ps_14", "ds3_racing_11", "mito_14_t_sport_09", "civic_si_extra_87",
+           "polo_gti_14", "_208_gti_ps_14", "ds3_racing_11", "clio_sport_v6_00", "civic_si_extra_87",
            "_205_gti_88", "golf_1_gti_83", "copen_activetop_02", "morris_mini_cooper_s_970_65"],
        reg=dict(AllowedCars="MAX_4000_MM")),
     ev("supercar_festival", "Supercar Festival", "Professional Hall", "hypercar", 4, T_ROAD_HIGH, 150, 8, 60000,
@@ -602,8 +602,8 @@ EVENTS: list[dict] = [
        races=[R("Twin Ring Motegi East", False, 2), R("Autumn Ring Mini", True, 4), R("Tsukuba", False, 3),
               R("Deep Forest", True, 2), R("Suzuka East", False, 3)],
        ai=["beat_91", "cappuccino_91", "copen_activetop_02", "s660_15", "n_one_rs_22", "jimny_xc_18", "aqua_s_11",
-           "fit_hybrid_14", "swift_sports_07", "swift_sports_17", "demio_xd_touring_15", "jimny_sierra_jc_18",
-           "sports_800_65", "civic_si_extra_87", "trueno_gt_apex_83"],
+           "fit_hybrid_14", "swift_sports_07", "swift_sports_17", "fit_hybrid_14", "jimny_sierra_jc_18",
+           "sports_800_65", "civic_si_extra_87", "aqua_s_11"],
        reg=dict(Countries=["jp"], AllowedCars="JP_MAX_4000_MM")),
 ]
 

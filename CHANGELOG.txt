@@ -58,6 +58,11 @@ FIXES
 
 * Fixed long book titles running into the line above.
 
+* Fixed rivals that were longer than the 4,000 mm their event allows. In the
+  Japanese Compact Car Cup the Sprinter Trueno (AE86) and the Demio XD Touring
+  made way for a second Aqua and a second Fit, and in the World Compact Car Race
+  the MiTo made way for the Clio V6, which raced there in GT4, too.
+
 * GT4 Music Converter: fixed a bug that made the songs start somewhere in the
   middle, fade out and change suddenly in many menus, such as the used car
   dealer and the tuning shop. They start at their beginning now and go round as
