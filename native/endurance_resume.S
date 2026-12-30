@@ -128,3 +128,4 @@ GAME g_race_list
 GAME g_set_key
 GAME g_set_text
 GAME g_insert_child
+GAME g_pack_alignment_y

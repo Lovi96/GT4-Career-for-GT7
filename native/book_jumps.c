@@ -61,6 +61,7 @@
 extern int bj_list_key(char *list, void *page, char *event); /* the game's own handler */
 extern void g_insert_child(char *children, void *page, char *widget, char *before); /* takes it from its old parent */
 extern void g_set_text(char *text, const char *words);
+extern void g_pack_alignment_y(char *widget, float y); /* 0 = at the top of its page, 1 = at the bottom */
 
 static uint8_t category[2][BOOKS]; /* [archive][place in the list] */
 static int32_t books[2];
@@ -191,8 +192,11 @@ void bj_text(char *w, char *key) {
         note = child(child(child(child(w, "Menu"), "HBox"), "SingleRace"), "TextFace");
     else
         note = child(child(child(w, "ItemType"), "MenuBookItemTemplate"), "SubTitle_old");
-    if (note && same(PTR(w, NAME), races ? "LocationView" : "MenuBookBoxRoot"))
+    if (note && same(PTR(w, NAME), races ? "LocationView" : "MenuBookBoxRoot")) {
         show_note(w, note);
+        if (races) /* this page places its parts itself: a line of 50 across the page, 1023 to 1073, under the buttons */
+            g_pack_alignment_y(note, 1023 / 1030.0f);
+    }
 }
 
 int bj_key(char *list, void *page, char *event) {
