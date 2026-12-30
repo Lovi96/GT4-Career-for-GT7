@@ -59,6 +59,10 @@ FIXES
   a text ("Buddy_ContentCar_UsedCarOwner_...") for almost 100 cars GT7 never
   sold there. They have something to say about every car now.
 
+* Fixed a bug that gave every car new tyres when you went on with a saved race.
+  You and all the rivals keep the wear of each tyre now, so everyone's pit stops
+  stay as they were. Races you have already saved keep theirs, too.
+
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.
 

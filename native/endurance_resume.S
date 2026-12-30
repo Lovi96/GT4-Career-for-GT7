@@ -58,10 +58,18 @@ hook_finish:                    # entry of OfflineMode's onVehicleFinish (RVA 0x
   push r15
   jmp g_finish_rest
 
-hook_race_start:                # call that reports a race start (RVA 0x385cbde): a resumed race costs no second day
+hook_race_start:                # call that reports a race start (RVA 0x385cbde): a resumed race costs no second day; rbx = OfflineMode
   cmp dword ptr [rip+rs_mode],0
   je DAY_START
   mov dword ptr [rip+DAY_PAID],1
+  push rdi
+  push rsi
+  sub rsp,8
+  mov rdi,rbx
+  call rs_start
+  add rsp,8
+  pop rsi
+  pop rdi
   jmp g_send_race_start
 
 hook_quests:                    # the scripts' call of GetCafeQuests (RVA 0x216e39): map in rsi, three flags behind it

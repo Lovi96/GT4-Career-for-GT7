@@ -1,12 +1,12 @@
 /*
  * GT4 Career: save and resume for the long races (Endurance, 1000 Miles! and Formula GT).
  *
- * GT7 can restart a race from the middle (CompletedRaceInformation: laps, place and fuel of every car), but only its
+ * GT7 can restart a race from the middle (CompletedRaceInformation: laps, place and fuel of every car, on new tyres), but only its
  * Power Pack uses that. This does the same for our own long races, with our own file:
  *  - every time the player completes a lap, the race is written to gt4_resume.bin (one place per event);
  *  - when that event is started again with the same car, the race goes on from there: rolling start in the order of
- *    the last completed lap (also in races with a standing start), everyone's laps and fuel, fresh tyres of the same type, the time of day, and the time or
- *    laps that are left. Retry, or Start after leaving to the race's menu, does the same;
+ *    the last completed lap (also in races with a standing start), everyone's laps, fuel, tyres and their wear, the
+ *    time of day, and the time or laps that are left. Retry, or Start after leaving to the race's menu, does the same;
  *  - finishing the race clears its place.
  * Cars are loaded in their usual order; only their start places and the engine's restore data differ. Offsets into the
  * game's objects are the same in GT7 1.73 and 1.71, but for these.
@@ -20,6 +20,7 @@
 #define SKY_TIME   0x999f8   /* and now, in s (double) */
 #define G_PARAMS   0x3953770 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
 #define SCORE_KIND 0x5399648
+#define GET_WEAR   0x24ff840 /* the usual kind of car's function that tells a tyre's wear */
 #else
 #define RACE_MGR   0x2560
 #define RACE_CARS  0x2568
@@ -27,6 +28,7 @@
 #define SKY_TIME   0x99c38
 #define G_PARAMS   0x3b5b820
 #define SCORE_KIND 0x592e198
+#define GET_WEAR   0x2229cd0
 #endif
 
 #define U8(p, o)  (*(volatile uint8_t *)((char *)(p) + (o)))
@@ -64,9 +66,9 @@ typedef struct {
     int16_t  laps;     /* the lap it goes on with (1 = first lap) */
     uint8_t  place;    /* 0 = first */
     uint8_t  player;
-    uint8_t  tyre, wear, fuel, battery;
+    uint8_t  tyre, wear, fuel, battery; /* wear: see Race.wheels */
     uint16_t pits, lead_laps;
-    uint8_t  start_place, pad[3];
+    uint8_t  start_place, wear_rest[3];
     int32_t  best;     /* best lap and sector times, as the game's score keeps them (-1 = none) */
     int32_t  sector[2][SECTORS];
 } Car;
@@ -80,7 +82,8 @@ typedef struct {
     int32_t  daytime;  /* ms since midnight UTC: the game's clock */
     int32_t  local;    /* and at the track: the event's Hour and Minute */
     uint32_t weather[3];
-    uint32_t spare[2];
+    uint32_t wheels;   /* 1: wear and wear_rest are the four tyres' wear, 250 = all; 0 (before 1.4.0): wear is their average in % */
+    uint32_t spare;
     Car      car[CARS];
 } Race;
 
@@ -128,12 +131,26 @@ static char *org_of(char *mode) { return PTR(PTR(holder_of(mode), 0), 0); }
 static char *loader_of(char *mode) { return PTR(PTR(PTR(mode, 0x30), 0x18), 0); }
 static uint32_t car_count(char *loader) { return (uint32_t)((PTR(loader, 0x18) - PTR(loader, 0x10)) / 0x150); }
 
+static char *exe(uint32_t rva) {
+    char *stub = (char *)g_params;
+    return stub + 5 + I32(stub, 1) - G_PARAMS + rva;
+}
+
 /* the race's score of the first car (0x238 bytes each), 0 if it isn't the usual kind */
 static char *score_of(char *live) {
-    char *stub = (char *)g_params, *image = stub + 5 + I32(stub, 1) - G_PARAMS, *score = PTR(live, 0x11b8);
-    if (!score || PTR(score, 0) != image + SCORE_KIND) return 0;
+    char *score = PTR(live, 0x11b8);
+    if (!score || PTR(score, 0) != exe(SCORE_KIND)) return 0;
     char *b = PTR(score, 8);
     return PTR(b + 24 * (int64_t)I32(b, 0x14), 0x310);
+}
+
+/* the wear of a car's first tyre as its physics count it (0 = new, 1 = all worn), 0 if it isn't the usual kind of car */
+#define NEXT_TYRE 0x204
+static char *wear_of(char *org, uint32_t slot) {
+    char *cars = PTR(org, RACE_CARS), *car = ((char *(*)(char *, int))PTR(PTR(cars, 0), 0x10))(cars, (int)slot);
+    if (!car || PTR(PTR(car, 0), 0xe8) != exe(GET_WEAR) || !PTR(car, 0x60)) return 0;
+    char *physics = PTR(PTR(car, 0x60), 0x20);
+    return physics ? physics + 0x2a0 : 0;
 }
 
 static int open_file(uint32_t *places) {
@@ -260,7 +277,6 @@ static void resume(char *gp, char *org, char *loader) {
         U16(e, 0x42) = (uint16_t)c->laps;
         U8(e, 0x44) = c->start_place;
         U8(e, 0x45) = c->tyre;
-        U8(e, 0x46) = c->wear;
         U8(e, 0x47) = c->fuel;
         U8(e, 0x48) = c->battery;
         U16(e, 0x4a) = c->pits;
@@ -312,6 +328,20 @@ void rs_phase(char *mode) {
     if (rs_mode) {
         last_lap = cur.laps;
         resume(gp, org, loader);
+    }
+}
+
+/* the race starts (the green light, or the end of the rolling start's lead): the game has put new tyres on every car,
+   so give them back their wear */
+void rs_start(char *mode) {
+    char *org = org_of(mode);
+    for (uint32_t s = 0; s < cur.cars; s++) {
+        const Car *c = &cur.car[s];
+        char *wear = wear_of(org, s);
+        for (int k = 0; wear && k < 4; k++) {
+            float w = !cur.wheels ? c->wear / 100.0f : (k ? c->wear_rest[k - 1] : c->wear) / 250.0f;
+            F32(wear, k * NEXT_TYRE) = w < 1.0f ? w : 1.0f;
+        }
     }
 }
 
@@ -376,6 +406,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     r->event = cur_event;
     r->day = GAME_DAY;
     r->cars = n;
+    r->wheels = 1;
     r->laps = laps;
     r->elapsed = base_ms + (now > 0 ? now : 0);
     char *track = PTR(gp, 0x360);
@@ -397,7 +428,11 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
         c->place = (uint8_t)place;
         c->player = s == (uint32_t)slot;
         c->tyre = U8(e, 0x45);
-        c->wear = U8(e, 0x46);
+        char *wear = wear_of(org, s);
+        for (int k = 0; k < 4; k++) {
+            float w = wear ? F32(wear, k * NEXT_TYRE) : U8(e, 0x46) / 100.0f;
+            *(k ? &c->wear_rest[k - 1] : &c->wear) = (uint8_t)((w > 0.0f ? w < 1.0f ? w : 1.0f : 0.0f) * 250.0f + 0.5f);
+        }
         c->fuel = U8(e, 0x47);
         c->battery = U8(e, 0x48);
         c->best = -1;
