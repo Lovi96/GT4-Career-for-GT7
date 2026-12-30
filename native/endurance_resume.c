@@ -175,6 +175,10 @@ static void write_place(uint32_t event) {
     if (!bad) g_rename(TMP, PATH);
 }
 
+/* the cars of four races changed in 1.4.0: the Prelude Gr.3 goes on for the NSX Gr.3 of a race saved before that */
+#define PRELUDE_GR3 0x6c9c6f89u
+#define NSX_GR3     0xa7880e8du
+
 /* put the saved race into `cur`, its cars in the order they are loaded in now */
 static int load(uint32_t event, char *loader) {
     Race *r = &one;
@@ -187,7 +191,7 @@ static int load(uint32_t event, char *loader) {
         uint32_t label = hash_str(rec), hit = n;
         for (uint32_t k = 0; k < n; k++) {
             const Car *c = &r->car[k];
-            if (used >> k & 1 || c->label != label || c->player != (U8(rec, 0x79) != 0) || c->place >= n) continue;
+            if (used >> k & 1 || (c->label != label && (label != PRELUDE_GR3 || c->label != NSX_GR3 || c->player)) || c->player != (U8(rec, 0x79) != 0) || c->place >= n) continue;
             if (hit == n || k == s) hit = k;
         }
         if (hit == n) return 0; /* another car */

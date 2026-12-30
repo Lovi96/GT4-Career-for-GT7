@@ -385,8 +385,8 @@ EVENTS: list[dict] = [
               R("Beginner Course", False, 27), R("Sarthe II", False, 2), R("El Capitan", True, 4, on=SPA),
               R("Cote d'Azur", False, 7)],
        # GT4 ran PD's own LM race cars; of those GT7 has the Ford GT. The rest are PD's race versions of the same or the
-       # nearest road car (NSX-R, XJ220, RX-7, RX-8, GT-R, 350Z, Impreza, RSC, Camaro, Zonda).
-       ai=["ford_gt_lm_sp2_04", "nsx_gt3m_xx", "f_type_gt3m_xx", "rx_vision_gt3_concept_20",
+       # nearest road car (NSX-R, XJ220, RX-7, RX-8, GT-R, 350Z, Impreza, RSC, Camaro, Zonda), and the Prelude.
+       ai=["ford_gt_lm_sp2_04", "nsx_gt3m_xx", "prelude_gt3m_xx", "f_type_gt3m_xx", "rx_vision_gt3_concept_20",
            "atenza_sedan_gt3m_xx", "gtr_nismo_gt3_18", "gtr_nismo_gt3_13", "wrx_gt3m_xx",
            "gr_supra_racing_concept_18", "corvette_c7_gt3m_xx", "mustang_gt_premium_gt3m_xx",
            "huracan_gt3_15"]),
@@ -625,10 +625,10 @@ AI_SNOW_ROAD = ["jimny_sierra_jc_18", "rav4_adventure_20", "tt_coupe_32_03", "ce
 AI_WET_EASY = ["roadster_nra_22", "gr_86_rz_21", "civic_r_22", "rx8_spirit_r_12", "brz_sti_sport_18", "s2000_99",
                "integra_r_98", "fairlady_z_st_08", "m3_03", "rx7_spiritr_a_02", "golf_gti_14", "megane_renaultsport_11"]
 AI_GR4 = ["gr_supra_nur_gt4m_xx", "cayman_gt4_clubsport_16", "m4_gt4m_xx", "_458_italia_gt4m_xx", "gtr_gt4m_xx",
-          "nsx_gt4m_xx", "rc_f_gt4m_xx", "corvette_c7_gt4m_xx", "mustang_gt_premium_gt4m_xx", "_4c_gt4m_xx",
-          "megane_renaultsport_gt4m_xx", "scirocco_gt4m_xx"]
+          "nsx_gt4m_xx", "nsx_gt4m_xx_hrc", "rc_f_gt4m_xx", "corvette_c7_gt4m_xx", "mustang_gt_premium_gt4m_xx",
+          "_4c_gt4m_xx", "megane_renaultsport_gt4m_xx", "scirocco_gt4m_xx"]
 AI_GT3 = ["_911_rsr_17", "_458_italia_gt3_13", "r8_lms_15", "mercedes_amg_gt_gt3_16", "gtr_nismo_gt3_18",
-          "nsx_gt3m_xx", "viper_gt3_r_15", "m6_gt3_m_power_16", "_650s_gt3_15", "huracan_gt3_15",
+          "nsx_gt3m_xx", "prelude_gt3m_xx", "viper_gt3_r_15", "m6_gt3_m_power_16", "_650s_gt3_15", "huracan_gt3_15",
           "rc_f_gt3_proto_16", "gr_supra_racing_concept_18"]
 
 
@@ -1028,7 +1028,7 @@ _EN_DAY = (10, 0, 1.0)
 
 # GT4's JGTC and touring car field (Grand Valley, R246, Suzuka): the JGTC cars GT7 has, GT3 cars for the rest
 AI_EN_GT = ["penzoil_gtr_99", "castrol_toms_supra_97", "castrol_nsx_00", "_155_v6ti_dtm_93", "m3_gt2_11",
-            "mercedes_amg_gt_gt3_16", "r8_lms_15", "nsx_gt3m_xx", "atenza_sedan_gt3m_xx", "gr_supra_racing_concept_18",
+            "mercedes_amg_gt_gt3_16", "r8_lms_15", "prelude_gt3m_xx", "atenza_sedan_gt3m_xx", "gr_supra_racing_concept_18",
             "gtr_nismo_gt3_13", "gtr_nismo_gt3_18", "mustang_gt_premium_gt3m_xx", "brz_rd_sport_21", "rc_f_gt3_proto_16"]
 # Le Mans prototypes and GT1 cars. Newer prototypes stand in for the Audi R8, Bentley Speed 8, Pescarolos and BMW V12
 # LMR, the Gr.3 Corvette and Viper for the C5R and GTS-R
@@ -1091,7 +1091,7 @@ ENDURANCE: list[dict] = [
        R("Nordschleife", on=NURBURGRING_24H), "24 hours",
        ["_155_v6ti_dtm_93", "r8_lms_15", "mercedes_amg_gt_gt3_16", "m3_gt2_11", "m6_gt3_walkenhorst_16",
         "_911_gt3_r_22", "gtr_nismo_gt3_18", "brz_rd_sport_21", "wrx_gt3m_xx", "atenza_sedan_gt3m_xx",
-        "gr_supra_racing_concept_18", "rc_f_gt3_proto_16", "nsx_gt3m_xx", "amuse_s2000_gt1_turbo_xx", "tt_cup_16"],
+        "gr_supra_racing_concept_18", "rc_f_gt3_proto_16", "prelude_gt3m_xx", "amuse_s2000_gt1_turbo_xx", "tt_cup_16"],
        *_R1, minutes=1440, clock=_EN_24H,
        note="GT4's only source of its fastest car, as here: the Red Bull X2014 is sold nowhere."),
     en("en_nur4h", "Nürburgring 4h", 3, T_ROAD_HIGH, 140, _EN_200,

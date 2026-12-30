@@ -8,7 +8,7 @@ theme, for GT4's distance. Races on the tracks 1.71 does have stay exactly as th
 
 from __future__ import annotations
 
-from . import gt4_events, gt4_halls, gt4_luca, liveries, tile_pictures
+from . import gt4_champs, gt4_events, gt4_halls, gt4_luca, liveries, tile_pictures
 from .gt4_events import BRANDS_HATCH, BRANDS_INDY, RED_BULL, RED_BULL_SHORT, R
 
 MISSING_CARS = frozenset({
@@ -25,6 +25,8 @@ CARS = {
     "m5_05": "z8_01",
     "mugen_motul_civic_87": "rcr_civic_xx",
     "_2cv_6_c_86": "_4_gtl_85",
+    "nsx_gt4m_xx_hrc": "nsx_gt4m_xx",
+    "prelude_gt3m_xx": "nsx_gt3m_xx",
 }
 
 LAKE_MAGGIORE_SHORT, LAKE_MAGGIORE_SHORT_REV, LAKE_MAGGIORE_WEST_REV = 793, 791, 1233
@@ -82,7 +84,8 @@ _applied = False
 
 
 def _swap_cars(cars: list[str]) -> list[str]:
-    return [CARS.get(c, c) for c in cars]
+    """Without a car whose stand-in is on the list anyway."""
+    return [CARS.get(c, c) for c in cars if CARS.get(c) not in cars]
 
 
 def apply() -> None:
@@ -108,6 +111,8 @@ def apply() -> None:
         allowed = e["reg"].get("AllowedCars")
         if isinstance(allowed, list):  # one-makes: their own grid and its brand
             e["reg"]["AllowedCars"] = sorted(set(_swap_cars(allowed)) - MISSING_CARS)
+    for cars in (gt4_events.AI_GR4, gt4_events.AI_GT3, *(c["ai"] for c in gt4_champs.CHAMPIONSHIPS)):
+        cars[:] = _swap_cars(cars)
     for cars in gt4_events.ALLOWED.values():  # themes the stand-ins may not fit
         cars[:] = [c for c in cars if c not in MISSING_CARS]
 

@@ -114,7 +114,7 @@ CHAMPIONSHIPS: list[dict] = [
         (1000232, 471, 16, 1453), (1001292, 95, 2, 3487)], {},
        ["_458_italia_gt4m_xx", "_4c_gt4m_xx", "atenza_sedan_gt4m_xx", "cayman_gt4_clubsport_16", "corvette_c7_gt4m_xx",
         "gr_supra_nur_gt4m_xx", "gtr_gt4m_xx", "m4_gt4m_xx", "megane_renaultsport_gt4m_xx", "mustang_gt_premium_gt4m_xx",
-        "nsx_gt4m_xx", "rc_f_gt4m_xx", "tt_cup_16", "v8_vantage_gt4m_xx", "viper_gts_gt4m_xx"],
+        "nsx_gt4m_xx_hrc", "rc_f_gt4m_xx", "tt_cup_16", "v8_vantage_gt4m_xx", "viper_gts_gt4m_xx"],
        "Touring cars look like the ones outside, so everybody in the crowd has a favourite. They also touch a lot more "
        "than other racing cars. The drivers call it communication.",
        "Expect a door handle or two against yours. Hold your line and save something for the Nordschleife."),
@@ -123,7 +123,7 @@ CHAMPIONSHIPS: list[dict] = [
        [(1001278, 51, 9, 2368), (1001279, SPA, 5, 1450), (1001282, PANORAMA, 6, 2367), (1001281, 454, 3, 1472),
         (1001283, 95, 2, 1086)], {},
        ["_458_italia_gt3_13", "_911_rsr_17", "beetle_gt3_17", "corvette_c7_gt3m_xx", "ford_gt_race_chip_ganassi_18",
-        "gr_supra_racing_concept_18", "gtr_nismo_gt3_18", "m6_gt3_m_power_16", "mercedes_amg_gt_gt3_16", "nsx_gt3m_xx",
+        "gr_supra_racing_concept_18", "gtr_nismo_gt3_18", "m6_gt3_m_power_16", "mercedes_amg_gt_gt3_16", "prelude_gt3m_xx",
         "r8_lms_15", "rc_f_gt3_emil_17", "rx_vision_gt3_concept_20", "v12_vantage_gt3_12", "viper_gt3_r_15"],
        "GT racing is where the car makers settle things in public. Deep Forest, Spa, Bathurst, Le Mans, and the "
        "Nordschleife to finish. If you made that calendar up, people would say you were exaggerating.",

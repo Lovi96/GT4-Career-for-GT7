@@ -44,6 +44,12 @@ NEW
   rivals have the same one, and the four TVR cars start at the front with
   Reflex Purple on pole.
 
+* New! The HRC NSX Gr.4 and the Prelude Gr.3 race against you (GT7 1.73 only).
+  - HRC NSX Gr.4: World Touring Car 700 and Tsukuba Wet Normal.
+  - Prelude Gr.3: World GT Series 800, Dream Car Championship, Tsukuba Wet Hard
+    and four endurance races (Grand Valley 300 km, Tokyo R246 300 km, Suzuka
+    1000 km and Nurburgring 24h).
+
 FIXES
 
 * Fixed a bug that kept the sky clear while it rained. Rain comes with clouds
