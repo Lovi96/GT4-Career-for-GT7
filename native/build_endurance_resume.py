@@ -57,6 +57,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_words", 0x1722c40, "554889e54157", "e9"),
     ("hook_green", 0x1d3148f, "e88c0c0400", "e8"),
     ("hook_clock", 0x1cd3310, "554889e54157", "e9"),
+    ("hook_scene", 0x23645ee, "ff90a8000000", "e8"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
@@ -71,6 +72,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_words", 0x1886c90, "554889e54157", "e9"),
     ("hook_green", 0x1f2f3e7, "e8b41d0400", "e8"),
     ("hook_clock", 0x1eb6c70, "554889e54157", "e9"),
+    ("hook_scene", 0x263aa1e, "ff90a8000000", "e8"),
 ]}
 
 

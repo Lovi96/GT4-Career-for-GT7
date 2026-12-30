@@ -18,6 +18,7 @@
 #define RACE_MGR   0x2558    /* in the race's organizer: what runs the race */
 #define RACE_CARS  0x2560    /* its cars */
 #define START_TIME 0x99c38   /* ms since midnight UTC where the event starts; twice */
+#define SCENE      0x9c3a8   /* what is drawn of the race */
 #define SKY        0x999d8   /* the sky: +0x18 where its time starts, +0x20 where it is (double, s), +0x48 its speed */
 #define G_PARAMS   0x3953770 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
 #define SCORE_KIND 0x5399648
@@ -30,6 +31,7 @@
 #define RACE_MGR   0x2560
 #define RACE_CARS  0x2568
 #define START_TIME 0x99e78
+#define SCENE      0x9c5e8
 #define SKY        0x99c18
 #define G_PARAMS   0x3b5b820
 #define SCORE_KIND 0x592e198
@@ -121,6 +123,8 @@ static char     entries[CARS][ENTRY] __attribute__((aligned(16)));
 static int32_t  sectors[CARS][2][SECTORS];
 static uint16_t standings[CARS];
 static char    *race_org;   /* the resumed race's organizer */
+static char    *race_scene; /* what is drawn of it, */
+static int64_t  race_now;   /* and its clock, as the game has it */
 /* the player's last time over the line: the score and clock they are counted in (0 = not one of our races), the lap it
    began (0 = not known), the racing time there as the game has measured it, and by its clock */
 static struct { char *score, *live; int32_t slot, lap, total, now; } line;
@@ -259,10 +263,15 @@ static void restore(char *gp, char *loader) {
 }
 
 /* The game starts the sky at the event's own time of day, also in a resumed race, so move that start on by the racing
-   time. Does nothing once that is done. */
+   time. Does nothing once that is done. On most tracks the game holds the sun at an hour in the evening: so do we. */
 static void set_sky(void) {
     char *sky = race_org + SKY;
-    int64_t at = I32(race_org, START_TIME + 4) + (int64_t)((double)cur.elapsed * F32(sky, 0x48));
+    int32_t zone = ((int32_t (*)(char *))PTR(PTR(sky, 0), 0x38))(sky);
+    int64_t begin = ((int64_t)I32(race_org, START_TIME + 4) + zone + DAY) % DAY; /* on the clock at the track */
+    int64_t at = begin + (int64_t)((double)cur.elapsed * F32(sky, 0x48));
+    double last = F64(sky, 0x30);
+    if (!U8(sky, 0xb) && last > 0.0 && at > (int64_t)(last * 1000.0)) at = (int64_t)(last * 1000.0);
+    at += I32(race_org, START_TIME + 4) - begin; /* and back to the game's */
     int64_t off = (((int64_t)(F64(sky, 0x18) * 1000.0) - at) % DAY + DAY) % DAY;
     if (off > 1000 && off < DAY - 1000) g_set_sky(sky, (int32_t)(at % DAY));
 }
@@ -377,8 +386,10 @@ static void fill_laps(char *table, int32_t laps) {
 
 /* Every frame, before the game sets the sky and the weather for the race's clock `t`, which in a resumed race starts at 0
    again: how much later is it really? */
-int64_t rs_clock(char *org) {
+int64_t rs_clock(char *org, int64_t t) {
     if (!rs_mode || org != race_org) return 0;
+    race_scene = PTR(org, SCENE);
+    race_now = t;
     set_sky();
     char *impl = PTR(PTR(org, RACE_MGR), 0x48), *score = impl && PTR(impl, 0x1748) ? score_of(PTR(impl, 0x1748)) : 0;
     if (score) score = PTR(PTR(PTR(impl, 0x1748), 0x11b8), 8);
@@ -391,6 +402,13 @@ int64_t rs_clock(char *org) {
         if (U16(table, 0xa) < n && n < ROWS) U16(table, 0xa) = (uint16_t)n;
     }
     return cur.elapsed;
+}
+
+/* The game works out the weather twice: for the road, the tyres and the radar (above), and for the sky and the rain that
+   are drawn. Those go by the clock of the scene, `t` here. */
+int64_t rs_scene_clock(char *scene, int64_t t) {
+    int64_t off = t - race_now;
+    return rs_mode && race_org && (scene == race_scene || (off > -5000 && off < 5000)) ? t + cur.elapsed : t;
 }
 
 /* A resumed race's cars pass the start line just before the start. The game times a lap from the line only when it is

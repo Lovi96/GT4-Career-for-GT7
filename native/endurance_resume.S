@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock, hook_scene
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -189,6 +189,16 @@ hook_clock:                     # entry of what sets the sky and the weather (RV
   mov rbp,rsp
   push r15
   jmp g_clock_rest
+
+hook_scene:                     # call that asks a scene for its clock, for the sky and rain that are drawn (RVA 0x23645ee): rdi = scene, rax = its functions
+  push rbx
+  mov rbx,rdi
+  call [rax+0xa8]
+  mov rdi,rbx
+  mov rsi,rax
+  call rs_scene_clock
+  pop rbx
+  ret
 
 GAME g_clock_rest
 GAME g_next_phase
