@@ -96,7 +96,7 @@ typedef struct {
     uint32_t weather[3];
     uint32_t wheels;   /* bit 0: wear and wear_rest are the four tyres' wear, 250 = all; 0 (before 1.4.0): wear is their
                           average in %; bit 1: the last four cars' room holds the wet road */
-    int32_t  past;     /* the player's last lap time (0 = not known), the three before it: see past_lap() */
+    uint32_t spare;
     Car      car[CARS];
 } Race;
 
@@ -124,8 +124,6 @@ static char    *race_org;   /* the resumed race's organizer */
 /* the player's last time over the line: the score and clock they are counted in (0 = not one of our races), the lap it
    began (0 = not known), the racing time there as the game has measured it, and by its clock */
 static struct { char *score, *live; int32_t slot, lap, total, now; } line;
-#define PAST 4              /* as many as the game's list of laps shows */
-static int32_t  past[PAST], from[PAST]; /* the player's last lap times, the latest first, 0 = not known; at the load */
 
 static void copy(void *d, const void *s, uint32_t n) { __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) :: "memory"); }
 static void zero(void *d, uint32_t n) { __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(0) : "memory"); }
@@ -290,11 +288,6 @@ static _Bool road(char *org, Race *r, _Bool save) {
     return 1;
 }
 
-/* the player's lap before the k-th last one, behind the road in the same room */
-static volatile int32_t *past_lap(Race *r, int k) {
-    return k ? &I32(&r->car[CARS - ROAD_ROOM], (PIECES * 4 * 7 + 31) / 32 * 4 + 4 * (k - 1)) : &r->past;
-}
-
 static void set_road(void) {
     if (cur.wheels & 2) road(race_org, &cur, 0);
 }
@@ -364,7 +357,6 @@ static void watch_line(char *live, int32_t slot) {
     line.live = live;
     line.slot = slot;
     line.lap = 0;
-    zero(past, sizeof past);
 }
 
 /* a car's list of laps in the game's score (word +0xa: how many, from +0x10 8 bytes each: time, flags), 0 = none */
@@ -375,15 +367,12 @@ static char *laps_of(char *score, int32_t slot) {
     return table && table + 0x2730 <= PTR(tables, 0x10) ? table : 0;
 }
 
-/* Laps without a row or time: those before a resumed race's start. The screen's list trips over a time of 0 and shows
-   later laps several times. So give them the player's times (`times`, else 0), or the game's
-   own "no time". */
-static void fill_laps(char *table, int32_t laps, const int32_t *times) {
-    for (int32_t k = 0; k < laps && k < ROWS; k++) {
-        int32_t ms = times && laps - 1 - k < PAST ? times[laps - 1 - k] : 0;
-        if (k < U16(table, 0xa) && I32(table, 0x10 + 8 * k)) continue;
-        I64(table, 0x10 + 8 * k) = 0x800000000000 | (ms > 0 ? ms : NO_TIME); /* the flag: a lap that counts */
-    }
+/* Laps without a row or time are those before a resumed race's start. The screen's list trips over a time of 0 and shows
+   later laps several times, so give them the game's own "no time". */
+#define COUNTS 0x800000000000 /* the flag of a lap that counts: the others are red */
+static void fill_laps(char *table, int32_t laps) {
+    for (int32_t k = 0; k < laps && k < ROWS; k++)
+        if (k >= U16(table, 0xa) || !I32(table, 0x10 + 8 * k)) I64(table, 0x10 + 8 * k) = COUNTS | NO_TIME;
 }
 
 /* Every frame, before the game sets the sky and the weather for the race's clock `t`, which in a resumed race starts at 0
@@ -398,7 +387,7 @@ int64_t rs_clock(char *org) {
         if (!table) continue;
         int32_t n = cur.car[s].player ? cur.laps - 1 : U16(table, 0xa);
         if (n > cur.car[s].laps) n = cur.car[s].laps; /* later ones have a time */
-        fill_laps(table, n, cur.car[s].player ? from : 0);
+        fill_laps(table, n);
         if (U16(table, 0xa) < n && n < ROWS) U16(table, 0xa) = (uint16_t)n;
     }
     return cur.elapsed;
@@ -444,7 +433,6 @@ void rs_phase(char *mode) {
     over = 0;
     if (rs_mode) {
         last_lap = cur.laps;
-        for (int k = 0; k < PAST; k++) from[k] = cur.cars <= CARS - ROAD_ROOM ? *past_lap(&cur, k) : 0;
         resume(gp, org, loader);
     }
 }
@@ -475,7 +463,6 @@ void rs_green(char *impl) {
         line.lap = since < 0 ? 0 : cur.car[s].laps;
         line.total = -since;
         line.now = -since;
-        copy(past, from, sizeof past);
         char *table = line.score ? laps_of(line.score, (int32_t)s) : 0;
         if (table && cur.laps - 1 < ROWS) U16(table, 0xa) = (uint16_t)(cur.laps - 1); /* passing the line may have added one */
     }
@@ -585,9 +572,6 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
         }
     }
     if (road(org, r, 1)) r->wheels |= 2;
-    int late = line.lap == laps - 1; /* the last lap isn't in the score yet */
-    for (int k = 0; k < PAST && n <= CARS - ROAD_ROOM && (late || line.lap == laps); k++)
-        *past_lap(r, k) = k < late ? now - line.now : past[k - late];
     write_place(cur_event);
 }
 
@@ -606,8 +590,6 @@ void rs_finish(char *mode, int32_t slot) {
    lap table goes wrong: it is one row short from the start, and some laps come with the time of the lap before, or twice.
    So keep the player's laps right here: each goes into its own row, with the time since the last pass of the line where
    the game has none or the old one. Is the event one to leave out? */
-static void older(void) { for (int k = PAST - 1; k > 0; k--) past[k] = past[k - 1]; }
-
 _Bool rs_line(char *score, int32_t slot, char *event) {
     if (!line.score || score != line.score || slot != line.slot || !(U8(event, 5) & 1)) return 0;
     char *board = PTR(score, 0x310 + 24 * I32(score, 0x14)), *table = laps_of(score, slot);
@@ -622,17 +604,11 @@ _Bool rs_line(char *score, int32_t slot, char *event) {
     if (known && laps == 1 && took > 0 && (ms <= 0 || ms >= NO_TIME || ms == I32(board + 0x20 + slot * 0x238, 0x70)))
         I32(event, 0x10) = ms = took;
 
-    if (known && laps == 2 && took - ms > 0) { /* one was left out */
-        older();
-        past[0] = took - ms;
-    }
     if (table && lap >= 2 && lap - 2 < ROWS) {
-        fill_laps(table, lap - 2, past);
-        U16(table, 0xa) = (uint16_t)(lap - 2); /* where this lap goes: the first one is row 0 */
-    }
-    if (lap >= 2) {
-        older();
-        past[0] = ms > 0 && ms < NO_TIME ? ms : 0;
+        uint32_t row = (uint32_t)lap - 2, rows = U16(table, 0xa); /* where this lap goes: the first one is row 0 */
+        fill_laps(table, lap - 2);
+        if (known && laps == 2 && row && rows < row && took - ms > 0) I32(table, 0x10 + 8 * (row - 1)) = took - ms; /* one was left out */
+        U16(table, 0xa) = (uint16_t)row;
     }
     line.lap = lap;
     line.total = total;

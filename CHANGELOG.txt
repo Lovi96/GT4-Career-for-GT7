@@ -94,8 +94,8 @@ FIXES
 * Fixed a bug that kept the lap timer at 0:00.000 for the whole first lap after
   loading a long race.
 * Fixed a bug that put lap times into the wrong rows of the lap table after
-  loading a long race, or showed the same lap three times. The table also has
-  your last four laps from before the load now.
+  loading a long race, or showed the same lap three times. Laps from before the
+  load show no time.
 
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.
