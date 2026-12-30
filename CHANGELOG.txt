@@ -34,6 +34,10 @@ NEW
   the last book, and back. It works in the archive, too. Categories you have
   finished are skipped.
 
+* New! The same jumps on a track's race screen. The races of every track are in
+  the order of the menu books now: no licence, [B], [A], [IB], [IA], [S],
+  Special Conditions and Endurance. A note on both screens shows the buttons.
+
 * New! Colourful RX-8 races. GT7's RX-8 only comes in white, grey and black. The
   rivals have 12 more paints now, among them TVR's Reflex Purple, Reflex Spice,
   Crystal Topaz Pearlescent and Chameleon Blue. In the NR-A RX-8 Cup no two
@@ -69,6 +73,12 @@ FIXES
   Run the converter again to get all three; it keeps the songs it has made.
 
 BALANCE CHANGES
+
+* The Circuit Experience was far too easy money: gold everywhere on one normal
+  track paid about 190,000. It pays about 10,000 now, as much as a mission over
+  a whole lap in GT4. The Nordschleife pays about 50,000 like GT4's last
+  mission, which is a lap there. Gold on all tracks together comes to 640,000
+  (was 10.7 million).
 
 * Grand Canyon Rally Hard was far too easy, because GT7's drivers are slow on
   dirt. The rivals in both of its races are 7% faster now, the way GT7's own

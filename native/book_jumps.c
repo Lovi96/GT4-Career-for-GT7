@@ -1,5 +1,5 @@
 /*
- * GT4 Career: L1 and R1 jump between the categories of the Cafe's list of menu books.
+ * GT4 Career: L1 and R1 jump between the categories of the Cafe's list of menu books and of a track's races.
  *
  * Every book's row in Quests.dmsb carries its category in the last four bytes, which GT7 leaves 0 (gt4_halls.py:
  * CATEGORY): 0 for the first books, then B, A, IB, IA and S licence, Special Conditions, Endurance. The page's script
@@ -12,6 +12,11 @@
  * The page has no line for hints. Its hidden box of templates (ItemType) holds a hidden text that nothing uses,
  * SubTitle_old; while GT7 sets the page up, it moves to the page itself, below the two tabs, with our words.
  *
+ * The race screen of a track works the same way. Its races are rows of EventTable.dmsb, in the order of their
+ * categories; the last four bytes, which GT7 leaves 0, carry the category and a hash of the track's logo picture. The
+ * scripts may ask for the races of several tracks, so the lists of all tracks are kept, and the logo on the screen tells
+ * which one is shown. Its note is the label of a button that GT7 never shows there (Quick Race).
+ *
  * Widget: name, parent, next one beside it, first child, place, size, state (bit 30 = visible).
  */
 #include <stdint.h>
@@ -22,12 +27,14 @@
 #define STATE    0x24c
 #define ALIGN    0x464
 #define TEXT_KEY 0x548
+#define IMAGE    0x480
 #else
 #define LIST     0
 #define WIDGET   0
 #define STATE    0x240
 #define ALIGN    0x3b0          /* of a text: bits 1-4, 1 = in the middle */
 #define TEXT_KEY 0x458          /* the name of its words in GT7's text files */
+#define IMAGE    0x470          /* of a picture: its file */
 #endif
 #define NAME     0x28
 #define PARENT   (WIDGET + 0xa0)
@@ -47,6 +54,8 @@
 #define U8(p, o)  (*(volatile uint8_t *)((char *)(p) + (o)))
 #define PTR(p, o) (*(char *volatile *)((char *)(p) + (o)))
 #define BOOKS 256
+#define TRACKS 64
+#define RACES 40
 
 #pragma GCC visibility push(hidden)
 extern int bj_list_key(char *list, void *page, char *event); /* the game's own handler */
@@ -55,6 +64,13 @@ extern void g_set_text(char *text, const char *words);
 
 static uint8_t category[2][BOOKS]; /* [archive][place in the list] */
 static int32_t books[2];
+
+static struct {
+    uint32_t logo; /* 0: free */
+    int32_t n;
+    uint8_t category[RACES];
+} track[TRACKS];
+static int32_t last_track;
 
 /* after GetCafeQuests: a std::map of quests, in the order of the list */
 void bj_quests(char *map, int archive, int collections, int championships) {
@@ -90,8 +106,22 @@ static int same(char *str, const char *want) {
     return i == len && !want[i];
 }
 
-static int which_list(char *w) {
-    return same(PTR(w, NAME), "MenuBookListBox") ? 0 : same(PTR(w, NAME), "ArchiveListBox") ? 1 : -1;
+/* after GetUnlockedEventListInLocation: a std::vector of the race's rows, in the order of the list */
+void bj_races(char *list) {
+    char **row = (char **)PTR(list, 8), **end = (char **)PTR(list, 0x10);
+    int n = end - row, k, t = 0;
+    if (n <= 0 || n > RACES)
+        return;
+    uint32_t logo = *(uint32_t *)(row[0] + 0xbc) >> 8;
+    if (!logo)
+        return;
+    while (t < TRACKS - 1 && track[t].logo && track[t].logo != logo)
+        t++;
+    track[t].logo = logo;
+    track[t].n = n;
+    for (k = 0; k < n; k++)
+        track[t].category[k] = U8(row[k], 0xbc);
+    last_track = t;
 }
 
 static char *child(char *w, const char *name) {
@@ -100,18 +130,40 @@ static char *child(char *w, const char *name) {
     return w;
 }
 
-/* after a text has got its words, while GT7 sets a page up. The labels of the Archive tab come late enough: the
- * templates and the lists that copy them are done. */
-void bj_text(char *w, char *key) {
-    if (*(uint64_t *)(key + 0x18) != 19 || !same(key, "GTCAFE_LabelArchive"))
-        return;
-    for (int k = 0; k < 3; k++) /* label, tab, tabs, page */
-        if (!(w = PTR(w, PARENT)))
-            return;
-    char *note = child(child(child(w, "ItemType"), "MenuBookItemTemplate"), "SubTitle_old");
-    if (!same(PTR(w, NAME), "MenuBookBoxRoot") || !note)
-        return;
-    g_insert_child(w + CHILDREN, 0, note, 0);
+/* the hash of a picture's file name (gt4_halls.py: logo_hash); "/piece/4k/course_logo_posi/wls.img" -> "wls" */
+static uint32_t picture(char *image) {
+    char *str = image + IMAGE;
+    uint64_t len = *(uint64_t *)(str + 0x18);
+    const char *s = *(uint64_t *)(str + 0x20) >= 16 ? PTR(str, 8) : str + 8;
+    uint32_t h = 0;
+    for (uint64_t i = 0; i < len && s[i] != '.'; i++)
+        h = s[i] == '/' ? 0x811c9dc5u : (h ^ (uint8_t)s[i]) * 0x01000193u;
+    return h & 0x7fffff;
+}
+
+/* the categories of a list we know, and how many there are */
+static uint8_t *categories(char *w, int *n) {
+    char *name = PTR(w, NAME);
+    for (int archive = 0; archive < 2; archive++)
+        if (same(name, archive ? "ArchiveListBox" : "MenuBookListBox")) {
+            *n = books[archive];
+            return category[archive];
+        }
+    if (!same(name, "ListBox") || !(w = PTR(w, PARENT)) || !same(PTR(w, NAME), "EventRace"))
+        return 0;
+    char *image = child(PTR(w, PARENT), "ImageFace");
+    uint32_t logo = image ? picture(image) : 0;
+    int t = 0;
+    while (t < TRACKS && track[t].logo != logo)
+        t++;
+    if (!logo || t == TRACKS)
+        t = last_track;
+    *n = track[t].n;
+    return track[t].category;
+}
+
+static void show_note(char *page, char *note) {
+    g_insert_child(page + CHILDREN, 0, note, 0);
     char *own = note + TEXT_KEY;
     *(*(uint64_t *)(own + 0x20) >= 16 ? PTR(own, 8) : own + 8) = 0;
     *(uint64_t *)(own + 0x18) = 0; /* or GT7 would put its own words back */
@@ -125,15 +177,35 @@ void bj_text(char *w, char *key) {
     I32(note, STATE) |= 1 << 30;
 }
 
+/* after a text has got its words, while GT7 sets a page up. The labels of the Archive tab come late enough: the
+ * templates and the lists that copy them are done. */
+void bj_text(char *w, char *key) {
+    int races = same(key, "GWM_CIRCUIT_EXPERIENCE"); /* the button after the unused one */
+    if (!races && !same(key, "GTCAFE_LabelArchive"))
+        return;
+    for (int k = 0; k < 3 + races; k++) /* label, tab, tabs, page; label, button, buttons, menu, page */
+        if (!(w = PTR(w, PARENT)))
+            return;
+    char *note;
+    if (races)
+        note = child(child(child(child(w, "Menu"), "HBox"), "SingleRace"), "TextFace");
+    else
+        note = child(child(child(w, "ItemType"), "MenuBookItemTemplate"), "SubTitle_old");
+    if (note && same(PTR(w, NAME), races ? "LocationView" : "MenuBookBoxRoot"))
+        show_note(w, note);
+}
+
 int bj_key(char *list, void *page, char *event) {
-    int key = I32(event, 0x70), dir = key == 0xffdc ? 1 : key == 0xffd7 ? -1 : 0, which;
-    if (!dir || I32(event, 0x60) || (which = which_list(list)) < 0)
+    int key = I32(event, 0x70), dir = key == 0xffdc ? 1 : key == 0xffd7 ? -1 : 0, known;
+    uint8_t *cat;
+    if (!dir || I32(event, 0x60) || !(cat = categories(list, &known)))
         return bj_list_key(list, page, event);
     int n = I32(list, ITEMS), at = I32(list, FOCUS), to = at;
-    if (n == books[which] && !U8(event, 0x80)) /* a held key does nothing more */
+    int quick = n - known; /* some tracks have a Quick Race card in front of the races */
+    if ((!quick || (quick == 1 && cat != category[0] && cat != category[1])) && !U8(event, 0x80)) /* a held key does nothing more */
         while (to + dir >= 0 && to + dir < n) {
             to += dir;
-            if (!to || to == n - 1 || category[which][to] != category[which][to - 1])
+            if (!to || to == n - 1 || to == quick || cat[to - quick] != cat[to - quick - 1])
                 break;
         }
     if (to == at)

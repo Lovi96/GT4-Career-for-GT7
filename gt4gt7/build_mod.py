@@ -12,7 +12,7 @@
        (eliminates the 90-car buy-and-sell infinite credit arbitrage glitch!)
      - CleanRaceBonusCoeff.dmsb: Rebalance Clean Race Bonus from +50% -> +25% (0.25)
      - RaceEventRewards.dmsb:
-         * Scale Circuit Experience cash rewards down by 85% (68.5M Cr ATM -> ~10M skill bonus)
+         * Circuit Experience bonuses at GT4 pay (gp_mod.circuit_experience_bonus)
          * Re-tier License prizes cleanly to match Acts 1-6 without eclipsing starters
            or causing a 12M Cr zero-shopping surplus
   2. Native 1,352-race GPB4 archive -> download0/APP_DATA/gt4_gp.gpb
@@ -37,6 +37,7 @@ from .gp_mod import (
     OUT_GP_GPB,
     RR_CHALLENGE_STEMS,
     build_gt4_gp_gpb,
+    circuit_experience_bonus,
     required_license_for_event,
 )
 from .dealer_lines import add_dealer_rows
@@ -598,7 +599,7 @@ def build_gt4_dms_tables(
     raw["CleanRaceBonusCoeff.dmsb"] = crb.to_bytes()
     stats["clean_race_bonus_pct"] = 25
 
-    # 9. RaceEventRewards.dmsb: re-tier License prizes + scale down 68.5M Cr Circuit Experience ATM!
+    # 9. RaceEventRewards.dmsb: licence prizes, and Circuit Experience at GT4 pay (GT7: 70 million in all)
     rr_m = meta["RaceEventRewards.dmsb"]
     rr = DmsbTable.from_bytes("RaceEventRewards.dmsb", raw["RaceEventRewards.dmsb"], rr_m["row_size"], rr_m["str_offsets"])
     prizes_updated = 0
@@ -618,9 +619,7 @@ def build_gt4_dms_tables(
         elif key.startswith("ce_"):
             old_cr = rr.get_i32(r, 0x34)
             if old_cr > 0:
-                # 85% reduction (0.15x), rounded to 1,000 Cr, floor 10k, cap 500k (Nordschleife)
-                scaled = int(round(old_cr * 0.15 / 1000.0) * 1000)
-                new_cr = max(10_000, min(500_000, scaled))
+                new_cr = circuit_experience_bonus(old_cr, key.endswith("_gold"))
                 rr.set_i32(r, 0x34, new_cr)
                 ce_scaled += 1
                 ce_total_after += new_cr

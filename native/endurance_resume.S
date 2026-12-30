@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_list_key, bj_list_key, hook_text
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -81,6 +81,15 @@ hook_quests:                    # the scripts' call of GetCafeQuests (RVA 0x216e
   pop rax
   ret
 
+hook_races:                     # the scripts' call of GetUnlockedEventListInLocation (RVA 0x29bafc): list, this, location
+  sub rsp,8
+  call g_race_list
+  mov [rsp],rax
+  mov rdi,rax
+  call bj_races
+  pop rax
+  ret
+
 hook_list_key:                  # entry of MListBox's key handler (RVA 0x1847890): this, page, event
   jmp bj_key
 
@@ -115,6 +124,7 @@ GAME g_read_all
 GAME g_write_all
 GAME g_list_rest
 GAME g_cafe_quests
+GAME g_race_list
 GAME g_set_key
 GAME g_set_text
 GAME g_insert_child

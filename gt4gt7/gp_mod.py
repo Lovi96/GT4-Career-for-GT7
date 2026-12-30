@@ -326,6 +326,28 @@ def gt4_mission_prize(code: str, gt7_gold: int) -> int:
     return 10_000
 
 
+# Circuit Experience. GT4 had nothing like it, so a whole track with every gold pays about what GT4 pays for one mission
+# over a whole lap (10,000), and the Nordschleife the 50,000 of GT4's last mission, which is a lap there. GT7 gives the
+# two bonuses sizes of their own, up to 5,000,000: they tell the short tracks from the long ones.
+def circuit_experience_prizes(gt7_gold: int) -> list[int]:
+    """Credits for gold, silver and bronze in one sector (GT7: 3,000) or in the whole lap (15,000; Nordschleife 30,000)."""
+    if gt7_gold >= 30_000:
+        return [2_500, 1_500, 1_000]
+    return [1_000, 600, 400] if gt7_gold > 3_000 else [300, 200, 100]
+
+
+def circuit_experience_bonus(gt7_credits: int, all_gold: bool) -> int:
+    """Credits for finishing every sector and the lap of a track, or for gold in all of them."""
+    gold = gt7_credits if all_gold else gt7_credits * 5  # GT7's size of the track, by its gold bonus
+    if gold >= 5_000_000:
+        return 35_000 if all_gold else 10_000      # Nordschleife, 24h layout
+    if gold >= 2_000_000:
+        return 7_500 if all_gold else 3_000        # Fishermans Ranch
+    if gold >= 500_000:
+        return 5_000 if all_gold else 2_500
+    return 2_500 if all_gold else 1_000            # ovals and short tracks
+
+
 def required_license_for_event(stem: str, code: str, mode: str = "") -> int:
     """Single source of truth for the licence gates (0=None, 1=NB, 2=NA, 3=IB, 4=IA, 5=S).
 
@@ -581,12 +603,12 @@ def transform_race_json(
                     flags["license_qol"] = 1
         return data, flags
 
-    # 0b2. Circuit Experience (Option 1B): gate behind National A (2) to block Day-1 CE ATM
-    #      and scale sector/lap medal payouts to 25% (rounded to 100 Cr; matches 15% CE bonuses).
+    # 0b2. Circuit Experience: from National A on, and its medals at GT4 pay (circuit_experience_prizes).
     if mode == "CircuitExperience":
         pt = ep.get("PrizeTable")
         if isinstance(pt, list) and any(x > 0 for x in pt):
-            new_pt = [int(round(x * 0.25 / 100.0) * 100) if x > 0 else 0 for x in pt]
+            new_pt = circuit_experience_prizes(pt[0])
+            new_pt += [0] * (len(pt) - len(new_pt))
             if new_pt != pt:
                 ep["PrizeTable"] = new_pt
                 flags["payout"] = 1

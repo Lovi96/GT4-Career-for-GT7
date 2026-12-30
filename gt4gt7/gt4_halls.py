@@ -29,6 +29,7 @@ from .gt4_tracks import SOPHY_TRACKS, SOPHY_UNOFFICIAL_TRACKS, TRACKS
 from .ai_paints import add_rows, front_styles, styles_of
 from .liveries import AI_LIVERIES, FIXED_PRIZE_STYLES, PRIZE_STYLES, STYLE_BASE
 from .paint import paint_counts, random_paint
+from .rtext_mod import fnv1a_32
 from .tile_pictures import LOGOS, NO_LOGO, NO_PICTURE, PICTURES
 
 GRID = 16            # most common vanilla EntryMax (104 races), never above the track's limit
@@ -476,9 +477,14 @@ def _subst_str(s: str, q: int) -> str:
 ENDING_QUEST, ENDING_BOOK = 699, "gt_world_championship"
 
 
+def logo_hash(logo: str) -> int:
+    """23 bits that tell native/book_jumps.c whose races a track screen shows, from the name of the track's logo picture."""
+    return fnv1a_32(logo) & 0x7FFFFF
+
+
 def book_category(b: dict) -> int:
-    """Where L1 and R1 stop in the Cafe's list (native/book_jumps.c): 0 the first books, 1-5 their licence,
-    6 Special Conditions, 7 Endurance."""
+    """Where L1 and R1 stop in the Cafe's list and among a track's races (native/book_jumps.c): 0 the first books,
+    1-5 their licence, 6 Special Conditions, 7 Endurance."""
     return 7 if b["key"].startswith("en_") else 6 if b["folder"].startswith("sc_") else b["lic"]
 
 
@@ -614,6 +620,9 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
         et.set_i32(r, 0x10, misc_id)
         spare.append(r)
     cards_made = 0
+    category = {b["key"]: book_category(b) for b in p["books"]}
+    cl = _tab(raw, meta, "COURSE_LAYOUT.dmsb")
+    logo = {cl.get_i32(r, 0x00): logo_hash(cl.get_str(r, 0x158)) for r in range(len(cl.rows))}
     for ev, race in race_of.items():
         f = folder_of[race["folder"]]
         label, _layout, _len, course_folder, _mx, _nm = TRACKS[race["code"]]
@@ -638,6 +647,7 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
         # a number of their own that has no picture, because "New" badges are kept per number.
         et.set_i32(sr, 0x98, race["picture"] or NO_PICTURE + race["row"])
         et.set_i32(sr, 0x9C, logo_off[race["book"]])
+        et.set_i32(sr, 0xBC, category[race["book"]] | logo[race["code"]] << 8)  # GT7 leaves it 0, native/book_jumps.c reads it
         et.rows[cr], et.strings[cr] = bytearray(et.rows[sr]), dict(et.strings[sr])
         et.set_str(cr, 0x08, course_folder)
         et.set_i32(cr, 0x10, ef_id[course_folder])
@@ -657,7 +667,7 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
     def card_key(r: int):
         ev = et.get_i32(r, 0x00)
         rc = race_of.get(ev)
-        return (et.get_i32(r, 0x64), rc["title"].lower() if rc else "~", r)
+        return (et.get_i32(r, 0xBC) & 0xFF or et.get_i32(r, 0x64), rc["title"].lower() if rc else "~", r)
 
     rows, strs = [], []
     for name in order:

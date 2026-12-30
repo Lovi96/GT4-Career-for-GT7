@@ -27,7 +27,7 @@ FEATURES
   Route 5 is raced at night, Hong Kong and Seattle in the evening sun.
 
 * Quick menu books. L1 and R1 jump to the previous and next category in the
-  Cafe's list of menu books and in its archive.
+  Cafe's list of menu books, in its archive and among the races of a track.
 
 * Used car dealer. 51 cars a week on a 100-week calendar, with up to 349,999 km
   on the clock, needing engine and chassis repairs.
@@ -63,8 +63,9 @@ FEATURES
 * No roulette tickets. The daily workout gives none, and the Cafe's Extra Menus
   pay 10,000 Cr instead. The installer lets you keep them if you want.
 
-* Missions at GT4 pay. The ones GT4 had pay the same as there, and the rest
-  follows the same idea.
+* Missions and Circuit Experience at GT4 pay. The missions GT4 had pay the same
+  as there, and the rest follows the same idea: a track's Circuit Experience
+  with gold everywhere pays about as much as one of GT4's missions.
 
 * Power Pack at GT4 pay. If you own it, its races pay what the closest GT4
   event did, and every credit reward on its map is 10,000 Cr.
