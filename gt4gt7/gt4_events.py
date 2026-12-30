@@ -674,10 +674,11 @@ SPECIALS: list[dict] = [
        ["Infiniti FX45 Concept '02", "Subaru Impreza Rally Car '01", "Lancia Stratos Rally Car '77"], metres=3220),
 ]
 
-# Extra pace in % for every rival of a Special Conditions book, on all three difficulty settings. GT7's AI is slow on
-# dirt: at the Grand Canyon its best car needed 3:56 a lap where a player in a stock 205 Turbo 16 needed 3:33. GT7's own
+# Extra pace in % for every rival in the rallies on dirt and snow, by surface and book, on all three difficulty settings
+# (which still make the rivals 0, 3 or 6% slower). GT7's AI is slow on dirt: at the Grand Canyon its best car needed 3:56 a lap where a player in a stock 205 Turbo 16 needed 3:33. GT7's own
 # hard rally races speed their rivals up the same way (3 for all, up to 6 more for single drivers).
-SPECIAL_PACE: dict[tuple[str, str], float] = {("grand_canyon", "Hard"): 7.0}
+SPECIAL_PACE: dict[tuple[str, str], float] = {
+    ("dirt", "Normal"): 3.0, ("dirt", "Hard"): 7.0, ("snow", "Normal"): 3.0, ("snow", "Hard"): 7.0}
 
 # Allowed-car lists for GT4 restrictions GT7 has no rule for.
 ALLOWED: dict[str, list[str]] = {

@@ -80,9 +80,11 @@ BALANCE CHANGES
   mission, which is a lap there. Gold on all tracks together comes to 640,000
   (was 10.7 million).
 
-* Grand Canyon Rally Hard was far too easy, because GT7's drivers are slow on
-  dirt. The rivals in both of its races are 7% faster now, the way GT7's own
-  hard rally races do it.
+* The rallies on dirt and snow were far too easy, because GT7's drivers are slow
+  there. The rivals are 7% faster now in the Hard ones and 3% faster in the
+  Normal ones: Grand Canyon, Swiss Alps, Tahiti Maze, both Cathedral Rocks
+  Trails, Ice Arena and Chamonix. Easy stays as it was. The game's difficulty
+  setting still counts on top of that.
 
 * The rivals in the rallies on tarmac (Citta di Aria, Costa di Amalfi and
   George V Paris) were on racing mediums. They are on GT4's tyres now: sports

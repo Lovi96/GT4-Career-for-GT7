@@ -129,7 +129,7 @@ def _special_races(s: dict) -> list[dict]:
                 tmpl=tmpl, ai=list(ai), ai_tyre=rival_tyre, pp_tyre=rival_tyre if surface in ("wet", "tarmac") else None, reg={}, tyre=tyre, p1=GT4_SPECIAL_PAY[t][0], pay=GT4_SPECIAL_PAY[t],
                 mins=laps * TRACKS[code][2] / (kph / 3.6) / 60,
                 wet=surface == "wet", gt4=f"{s['name']} {tier}" + (" (reverse)" if suffix else ""), gt4_laps=None,
-                tier=tier, pp=SPECIAL_PP[surface][t], pace=SPECIAL_PACE.get((s["key"], tier), 0.0),
+                tier=tier, pp=SPECIAL_PP[surface][t], pace=SPECIAL_PACE.get((surface, tier), 0.0),
             ))
     return races
 
