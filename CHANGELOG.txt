@@ -63,6 +63,10 @@ FIXES
   You and all the rivals keep the wear of each tyre now, so everyone's pit stops
   stay as they were. Races you have already saved keep theirs, too.
 
+* Fixed a bug that counted one lap too many, for you and all the rivals, every
+  time you went on with a saved race. The race was over a lap early. Best sector
+  times are kept, too: some came back as a few thousandths of a second.
+
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.
 

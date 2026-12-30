@@ -60,6 +60,7 @@ extern uint32_t GAME_DAY;
 #define GRID    0           /* start types */
 #define ROLLING 1
 #define DAY     86400000    /* ms */
+#define NO_TIME 1209599999  /* ms: the game's own "no time yet" */
 
 typedef struct {
     uint32_t label;    /* FNV-1a of the car's label */
@@ -196,6 +197,9 @@ static void write_place(uint32_t event) {
 #define PRELUDE_GR3 0x6c9c6f89u
 #define NSX_GR3     0xa7880e8du
 
+/* A resumed race starts just before the line, and the game takes passing it for a sector of a few ms: not a best time */
+static int32_t best_sector(int32_t ms, int32_t otherwise) { return (uint32_t)ms < 1000 ? otherwise : ms; }
+
 /* put the saved race into `cur`, its cars in the order they are loaded in now */
 static int load(uint32_t event, char *loader) {
     Race *r = &one;
@@ -214,6 +218,7 @@ static int load(uint32_t event, char *loader) {
         if (hit == n) return 0; /* another car */
         used |= 1u << hit;
         cur.car[s] = r->car[hit];
+        for (int k = 0; k < SECTORS; k++) cur.car[s].sector[0][k] = best_sector(cur.car[s].sector[0][k], NO_TIME);
     }
     return 1;
 }
@@ -274,7 +279,7 @@ static void resume(char *gp, char *org, char *loader) {
         const Car *c = &cur.car[s];
         char *e = entries[s];
         I64(e, 0x38) = 0xf; /* capacity of the empty driver name */
-        U16(e, 0x42) = (uint16_t)c->laps;
+        U16(e, 0x42) = (uint16_t)(c->laps > 1 ? c->laps - 1 : 0); /* completed ones: passing the start line adds one */
         U8(e, 0x44) = c->start_place;
         U8(e, 0x45) = c->tyre;
         U8(e, 0x47) = c->fuel;
@@ -295,7 +300,7 @@ static void resume(char *gp, char *org, char *loader) {
     U32(info, 0x04) = MAGIC; /* unused by the game: tells our races from the Power Pack's */
     I64(info, 0x08) = (int64_t)cur.elapsed * 3;
     I32(info, 0x10) = cur.elapsed;
-    I32(info, 0x14) = cur.laps;
+    I32(info, 0x14) = cur.laps - 1;
     for (int i = 0; i < 3; i++) U32(info, 0x68 + 4 * i) = cur.weather[i];
     U8(info, 0x78) = 1;
     PTR(info, 0x88) = entries[0];
@@ -390,6 +395,12 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
         at[s] = (double)c * length + v;
         if (at[s] > first) first = at[s];
     }
+    char *score = score_of(live);
+    for (uint32_t s = 0; score && rs_mode && s < n; s++)
+        for (int k = 0; k < SECTORS; k++) {
+            char *t = score + s * 0x238 + 0x110;
+            I32(t, 4 * k) = best_sector(I32(t, 4 * k), cur.car[s].sector[0][k]);
+        }
     if (laps <= last_lap || laps < 2) return; /* the start line of a rolling start */
     last_lap = laps;
 
@@ -415,7 +426,6 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     r->daytime = ((int32_t)(F64(org, SKY_TIME) * 1000.0) + DAY) % DAY;
     r->local = (int32_t)(((int64_t)r->daytime + zone) % DAY);
     for (int i = 0; i < 3; i++) r->weather[i] = U32(PTR(impl, 0x1ad0), 0x68 + 4 * i);
-    char *score = score_of(live);
     static char e[ENTRY] __attribute__((aligned(16)));
     for (uint32_t s = 0; s < n; s++) {
         Car *c = &r->car[s];
