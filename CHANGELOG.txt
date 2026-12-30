@@ -136,6 +136,10 @@ BALANCE CHANGES
   A-Spec points follow: 523 on Easy (was 502), 636 on Normal (was 665) and 704
   on Hard (as before).
 
+* Four of the rivals in 1000 Miles! were far too slow: the Fiat 500, the Toyota
+  Sports 800, the Abarth 1500 and the Honda S800. The Shelby G.T.350, the De
+  Tomaso Mangusta and the Corvettes C1 and C3 L46 race in their place now.
+
 * The one-hour races of The Human Comedy paid far too much: 500,000 for gold.
   They pay 25,000 to 100,000 now.
 
