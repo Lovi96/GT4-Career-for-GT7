@@ -31,6 +31,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_open": 0x3fd7fe0, "g_close": 0x3fd8010, "g_rename": 0x3fd8520, "g_read_all": 0x524302d, "g_write_all": 0x5242fd0,
     "g_list_rest": 0x1847896, "g_cafe_quests": 0x3a5c3b0, "g_race_list": 0x3c252b0,
     "g_set_key": 0x1722de0, "g_set_text": 0x1722700, "g_insert_child": 0x177e6d0, "g_pack_alignment_y": 0x1764840,
+    "g_lock_rest": 0x175e2a7,
 }, "1.71": {
     "g_next_phase": 0x36d3420, "g_stored_entry": 0x1f7aa10,
     "g_lap_rest": 0x36cfea6, "g_finish_rest": 0x36d1e76, "g_send_race_start": 0x36ba030,
@@ -38,6 +39,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_open": 0x3d686d0, "g_close": 0x3d68700, "g_rename": 0x3d68c00, "g_read_all": 0x4f3ab8d, "g_write_all": 0x4f3ab30,
     "g_list_rest": 0x19a7e16, "g_cafe_quests": 0x382b9b0, "g_race_list": 0x3a0cd00,
     "g_set_key": 0x1886e30, "g_set_text": 0x1886a70, "g_insert_child": 0x18df580, "g_pack_alignment_y": 0x18c5dc0,
+    "g_lock_rest": 0x18bf827,
 }}
 HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_phase", 0x385ad26, "e835330000", "e8"),
@@ -48,6 +50,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_races", 0x29bafc, "e9af979803", "e9"),
     ("hook_list_key", 0x1847890, "554889e54157", "e9"),
     ("hook_text", 0x171cf97, "e8445e0000", "e8"),
+    ("hook_lock", 0x175e2a0, "488b8740020000", "e9"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
@@ -57,6 +60,7 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_races", 0x22a49c, "e95f287e03", "e9"),
     ("hook_list_key", 0x19a7e10, "554889e54157", "e9"),
     ("hook_text", 0x18825c7, "e864480000", "e8"),
+    ("hook_lock", 0x18bf820, "488b874c020000", "e9"),
 ]}
 
 
@@ -90,7 +94,7 @@ def build(game: str, codes: list[str]) -> None:
         defs = [f"--defsym={k}={v:#x}" for k, v in DEFSYMS.items()]
         day = j["section"]["symbols"]["gt4_hook_on_race_start"]
         defs.append(f"--defsym=DAY_START={day:#x}")
-        subprocess.run(["as", "--64", "-o", str(d / "e.o"), str(NATIVE / "endurance_resume.S")], check=True)
+        subprocess.run(["as", "--64", *(["--defsym", "GT7_171=1"] if game == "1.71" else []), "-o", str(d / "e.o"), str(NATIVE / "endurance_resume.S")], check=True)
         (d / "l.ld").write_text("SECTIONS { . = %#x; .all : { *(.text.entry) *(.text*) *(.rodata*) *(.data*) *(.bss*) *(COMMON) "
                                 ". = ALIGN(16); } /DISCARD/ : { *(.note*) *(.comment) *(.eh_frame) } }\n" % OFFSET)
         subprocess.run(["ld", "-static", "-e", "0", "-T", str(d / "l.ld"), *defs, "-o", str(d / "r.elf"), str(d / "e.o"),

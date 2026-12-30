@@ -42,6 +42,7 @@
 #define ENABLED  (WIDGET + 0xc0) /* bit 0: without it, the page never lays the widget out or draws it */
 #define PLACE    (WIDGET + 0xd8)
 #define SIZE     (WIDGET + 0xe0)
+#define OPACITY  (WIDGET + 0xe8)
 #define CHILDREN (WIDGET + 0x2e0) /* a list: +0x10 its first */
 #define UPRIGHT  (LIST + 0x3d0) /* the list's direction: 0 = left to right */
 #define STEP_MIN (LIST + 0x3dc) /* steps of one key press, and while it is held */
@@ -163,8 +164,8 @@ static uint8_t *categories(char *w, int *n) {
     return track[t].category;
 }
 
-static void show_note(char *page, char *note) {
-    g_insert_child(page + CHILDREN, 0, note, 0);
+static void show_note(char *to, char *note) {
+    g_insert_child(to + CHILDREN, 0, note, 0);
     char *own = note + TEXT_KEY;
     *(*(uint64_t *)(own + 0x20) >= 16 ? PTR(own, 8) : own + 8) = 0;
     *(uint64_t *)(own + 0x18) = 0; /* or GT7 would put its own words back */
@@ -193,10 +194,18 @@ void bj_text(char *w, char *key) {
     else
         note = child(child(child(w, "ItemType"), "MenuBookItemTemplate"), "SubTitle_old");
     if (note && same(PTR(w, NAME), races ? "LocationView" : "MenuBookBoxRoot")) {
-        show_note(w, note);
-        if (races) /* this page places its parts itself: a line of 50 across the page, 1023 to 1073, under the buttons */
-            g_pack_alignment_y(note, 1023 / 1030.0f);
+        show_note(races ? child(w, "Menu") : w, note); /* Menu: the buttons, which GT7 fades out with the track */
+        if (races) /* Menu (0,850, 1920x230) places its parts itself: a line of 50, 1023 to 1073 of 1080, under the buttons */
+            g_pack_alignment_y(note, 173 / 180.0f);
     }
+}
+
+/* GT7 locks (insensitive) a track's page when it is left and unlocks it when a track is opened. The page itself stays
+ * where it is, so the note goes away with the lock. */
+void bj_lock(char *w, int locked) {
+    if (!same(PTR(w, NAME), "LocationView") || !(w = child(child(w, "Menu"), "TextFace")))
+        return;
+    F32(w, OPACITY) = locked & 1 ? 0 : 1;
 }
 
 int bj_key(char *list, void *page, char *event) {
