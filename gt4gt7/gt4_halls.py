@@ -1357,6 +1357,14 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
         if rolling:
             st["StartSpeed"] = max(80.0, st.get("StartSpeed") or 0.0) if oval else 60.0 if "autumn" in label else 80.0
 
+    # The long races have rules: small time penalties for cutting corners, served at the track's penalty line as in
+    # GT7's own races with one, and light damage. "Middle" hurts engine, suspension and body in a crash and heals by
+    # itself after 30 seconds; "Weak", which most of GT7's races have, never hurts a car and "Strong" needs a pit stop.
+    if (race.get("event") or "").startswith("en_") or race.get("event") in SAVED_EVENTS:
+        data["GTParameter::PenaltyParameter"].update(PenaltyLevel=1, EnablePenaltyLine=True, UsePresetPenaltyLine=True,
+                                                     EnablePenaltyConsumptionBySelf=False)
+        rp.update(EnableDamage=True, BehaviorDamage="Middle")
+
     # prize money: GT4's own table for 1st..6th, nothing below (as in GT4)
     ep["PrizeTable"] = list(race["pay"]) + [0] * max(18, len(ep.get("PrizeTable") or []) - 6)
     ep["GameMode"] = "GTWorldChampionship" if race.get("championship") else "GTWorldRace"

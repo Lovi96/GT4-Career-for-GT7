@@ -153,3 +153,4 @@ GAME g_set_text
 GAME g_insert_child
 GAME g_pack_alignment_y
 GAME g_lock_rest
+GAME g_set_sky

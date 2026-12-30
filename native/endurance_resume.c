@@ -50,6 +50,7 @@ extern int   g_close(int fd);
 extern int   g_rename(const char *from, const char *to);
 extern int   g_read_all(int fd, void *buf, uint64_t len);
 extern int   g_write_all(int fd, const void *buf, uint64_t len);
+extern void  g_set_sky(char *sky, int32_t utc);                /* the time of day (ms): where it starts and where it is */
 extern uint32_t GAME_DAY;
 
 #define MAGIC   0x52345447u /* "GT4R" */
@@ -107,6 +108,7 @@ static char     info[0xc0] __attribute__((aligned(16)));
 static char     entries[CARS][ENTRY] __attribute__((aligned(16)));
 static int32_t  sectors[CARS][2][SECTORS];
 static uint16_t standings[CARS];
+static char    *race_org;   /* the resumed race's organizer */
 
 static void copy(void *d, const void *s, uint32_t n) { __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) :: "memory"); }
 static void zero(void *d, uint32_t n) { __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(0) : "memory"); }
@@ -244,8 +246,16 @@ static void restore(char *gp, char *org, char *loader) {
     old.event = 0;
 }
 
+/* The game starts the sky at the event's own time of day, also in a resumed race (its other clocks and the rain plan go
+   by the racing time, which it does restore), so set the sky to where it was. Does nothing once that is done. */
+static void set_sky(void) {
+    int32_t off = ((int32_t)(F64(race_org, SKY_TIME - 8) * 1000.0) - cur.daytime) % DAY;
+    if (off < -1000 || off > 1000) g_set_sky(race_org + SKY_TIME - 0x20, cur.daytime);
+}
+
 static void resume(char *gp, char *org, char *loader) {
     char *race = PTR(gp, 0x378), *track = PTR(gp, 0x360);
+    race_org = org;
     old.event = cur.event;
     old.minutes = U16(race, 0x34);
     old.hour = U8(track, 0x34);
@@ -337,9 +347,10 @@ void rs_phase(char *mode) {
 }
 
 /* the race starts (the green light, or the end of the rolling start's lead): the game has put new tyres on every car,
-   so give them back their wear */
+   so give them back their wear; and the time of day, in case the start's own sequence has set it again */
 void rs_start(char *mode) {
     char *org = org_of(mode);
+    set_sky();
     for (uint32_t s = 0; s < cur.cars; s++) {
         const Car *c = &cur.car[s];
         char *wear = wear_of(org, s);
@@ -354,6 +365,7 @@ void rs_start(char *mode) {
 char *rs_entry(char *impl, char *car, int32_t *grid) {
     uint32_t slot = U32(car, 8);
     if (slot >= cur.cars) slot = 0;
+    set_sky();
     *grid = cur.car[slot].place;
     return PTR(PTR(impl, 0x1ad0), 0x88) + slot * ENTRY;
 }

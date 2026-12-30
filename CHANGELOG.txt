@@ -29,6 +29,13 @@ NEW
   goes on with a rolling one. Endurance races you have already saved keep
   working.
 
+* New! The long races have rules: all 16 endurance races, 1000 Miles! and
+  Formula GT.
+  - Cutting a corner costs a small time penalty, which you serve at the track's
+    penalty line. Formula GT already had this.
+  - Crashes damage the cars, yours and the rivals'. The damage repairs itself
+    after about 30 seconds, without a pit stop.
+
 * New! Jump through the menu books with L1 and R1: from the first book to the
   first [B] event, then [A], [IB], [IA], [S], Special Conditions, Endurance and
   the last book, and back. It works in the archive, too. Categories you have
@@ -66,6 +73,9 @@ FIXES
 * Fixed a bug that counted one lap too many, for you and all the rivals, every
   time you went on with a saved race. The race was over a lap early. Best sector
   times are kept, too: some came back as a few thousandths of a second.
+
+* Fixed a bug that set the clock back to the start of the race when you went on
+  with a saved one. The sun or the night is where you left it now.
 
 * Fixed a bug that left races of the menu book opened before in books with only
   one or two races. Those show only their own races now.
