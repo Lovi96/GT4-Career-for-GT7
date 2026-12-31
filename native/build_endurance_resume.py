@@ -63,6 +63,9 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_scene", 0x3668e3a, "ff90a8000000", "e8"),
     ("hook_weather", 0x1cd67c8, "e863f5ffff", "e8"),
     ("hook_ready", 0x2e319b3, "e8f851eafe", "e8"),
+    ("hook_laps", 0x3878d81, "ff5118410fb7570a", "e8"),
+    ("hook_rows", 0x38790ba, "442b46308b5060", "e8"),
+    ("hook_laps_again", 0x3879844, "ff50180fb7c0", "e8"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
@@ -83,6 +86,9 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_scene", 0x3552838, "ff90a8000000", "e8"),
     ("hook_weather", 0x1eb9ff8, "e863f5ffff", "e8"),
     ("hook_ready", 0x1aa8e13, "e8b8154100", "e8"),
+    ("hook_laps", 0x36ef0e7, "ff50180fb7f8", "e8"),
+    ("hook_rows", 0x36ef3f3, "2b7230448b6060", "e8"),
+    ("hook_laps_again", 0x36ef7b1, "ff50180fb7c0", "e8"),
 ]}
 
 

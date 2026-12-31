@@ -4,7 +4,7 @@
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
-.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock, hook_scene, hook_weather, hook_ready
+.globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock, hook_scene, hook_weather, hook_ready, hook_laps, hook_laps_again, hook_rows
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -225,6 +225,65 @@ hook_ready:                     # call that gets the race on the track ready, sk
   mov eax,1
 1:
   pop rbx
+  ret
+
+.ifdef GT7_171
+.set SHOWN_SLOT,-0x9c           # where the function below keeps the slot of the car whose laps it shows
+.else
+.set SHOWN_SLOT,-0xb0
+.endif
+hook_laps:                      # call in what fills the list of laps on the screen (RVA 0x3878d81): how many laps the car has done
+  sub rsp,8
+.ifdef GT7_171
+  call [rax+0x18]
+.else
+  call [rcx+0x18]
+.endif
+  movzx esi,ax
+  mov edi,[rbp+SHOWN_SLOT]
+  call rs_laps_done
+  add rsp,8
+.ifdef GT7_171                  # the instruction behind the call
+  mov edi,eax
+.else
+  movzx edx,word ptr [r15+0xa]
+.endif
+  ret
+
+hook_laps_again:                # the same (RVA 0x3879844), before it takes a lap without a time off the list
+  sub rsp,8
+  call [rax+0x18]
+  movzx esi,ax
+  mov edi,[rbp+SHOWN_SLOT]
+  call rs_laps_done
+  add rsp,8
+  ret
+
+hook_rows:                      # there: the lap under way minus the one shown last, and the size of the list (RVA 0x38790ba)
+  push rdi
+  push rax
+  sub rsp,8
+  mov edi,[rbp+SHOWN_SLOT]
+.ifdef GT7_171
+  mov edx,[rdx+0x30]
+.else
+  mov edx,[rsi+0x30]
+  mov esi,r8d
+.endif
+  call rs_new_rows
+.ifdef GT7_171
+  mov esi,eax
+.else
+  mov r8d,eax
+.endif
+  add rsp,8
+  pop rax
+  pop rdi
+.ifdef GT7_171
+  mov r12d,[rax+0x60]
+.else
+  mov edx,[rax+0x60]
+.endif
   ret
 
 GAME g_start_sky

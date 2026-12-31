@@ -454,6 +454,23 @@ static int32_t time_first_lap(char *rec, int32_t lap, float length) {
     return since;
 }
 
+/* The list of laps on the screen: a car's laps so far (its slot's `done`), and the rows that are new since the lap shown
+   last. In a resumed race the game counts the lap before the saved one until the car passes the start line, which can be
+   after the start: the list would go on from there and show the laps before the load, without times. It starts with the
+   saved lap instead, as a new race does with the first one. */
+uint32_t rs_laps_done(uint32_t slot, uint32_t done) {
+    if (!rs_mode || slot >= cur.cars || (int32_t)done >= cur.car[slot].laps - 1) return done;
+    return (uint32_t)(cur.car[slot].laps - 1);
+}
+
+int32_t rs_new_rows(uint32_t slot, int32_t lap, int32_t shown) {
+    int32_t rows = lap - shown;
+    if (!rs_mode || slot >= cur.cars) return rows;
+    int32_t most = lap - cur.car[slot].laps;
+    if (most < 1) most = 1; /* the game takes the empty lap before this one off the list again */
+    return rows < most ? rows : most;
+}
+
 /* a race (or practice, qualifying ...) is about to start; also after Retry, and for the screen before the race */
 void rs_phase(char *mode) {
     line.score = 0;
