@@ -25,6 +25,7 @@
 #define GET_WEAR   0x24ff840 /* the usual kind of car's function that tells a tyre's wear */
 #define GROUND     0x2e770   /* in the organizer: the road's wetness */
 #define GROUND_OF  0x542c760 /* the table of its usual kind */
+#define SEEDS      0x33758   /* in the organizer: +8 -> the three random numbers its weather is made from */
 #define CAR_ROWS   0x63cd2c8 /* the car table: first row and end, bytes per row (+0 car code, +8 label) */
 #define CAR_ROW    0x208
 #else
@@ -38,6 +39,7 @@
 #define GET_WEAR   0x2229cd0
 #define GROUND     0x2e790
 #define GROUND_OF  0x5827698
+#define SEEDS      0x33c58
 #define CAR_ROWS   0x6c62918
 #define CAR_ROW    0x210
 #endif
@@ -62,6 +64,7 @@ extern int   g_rename(const char *from, const char *to);
 extern int   g_read_all(int fd, void *buf, uint64_t len);
 extern int   g_write_all(int fd, const void *buf, uint64_t len);
 extern void  g_set_sky(char *sky, int32_t utc);                /* the time of day (ms): where it starts and where it is */
+extern _Bool g_new_clouds(char *org);                          /* have the clouds made anew */
 extern void  g_car_name(char *str, int32_t code);              /* a car's short name into a new std::string */
 extern void  g_free(void *p);
 extern uint32_t GAME_DAY;
@@ -113,6 +116,7 @@ static const char PATH[] = "/data/gt7offline/gt4_resume.bin";
 static const char TMP[] = "/data/gt7offline/gt4_resume.tmp";
 
 uint32_t rs_mode;           /* the running race is a resumed one */
+static uint32_t show;       /* `cur` is on the screen: the resumed race, or the screen before it */
 static uint32_t cur_event;  /* event of the running race when it is one of ours */
 static int32_t  last_lap, base_ms, over; /* base_ms: racing time before this start */
 static Race     cur;        /* the race that is being resumed, cars in slot order */
@@ -387,10 +391,11 @@ static void fill_laps(char *table, int32_t laps) {
 /* Every frame, before the game sets the sky and the weather for the race's clock `t`, which in a resumed race starts at 0
    again: how much later is it really? */
 int64_t rs_clock(char *org, int64_t t) {
-    if (!rs_mode || org != race_org) return 0;
+    if (!show || org != race_org) return 0;
     race_scene = PTR(org, SCENE);
     race_now = t;
     set_sky();
+    if (!rs_mode) return cur.elapsed;
     char *impl = PTR(PTR(org, RACE_MGR), 0x48), *score = impl && PTR(impl, 0x1748) ? score_of(PTR(impl, 0x1748)) : 0;
     if (score) score = PTR(PTR(PTR(impl, 0x1748), 0x11b8), 8);
     for (uint32_t s = 0; score && s < cur.cars; s++) {
@@ -404,11 +409,30 @@ int64_t rs_clock(char *org, int64_t t) {
     return cur.elapsed;
 }
 
-/* The game works out the weather twice: for the road, the tyres and the radar (above), and for the sky and the rain that
-   are drawn. Those go by the clock of the scene, `t` here. */
+/* The game works out the weather more than once: for the road, the tyres and the radar (above), and for the rain, the
+   clouds and the drops that are drawn. Those go by the clock of the scene, `t` here (-10000 = it has none yet). */
 int64_t rs_scene_clock(char *scene, int64_t t) {
     int64_t off = t - race_now;
-    return rs_mode && race_org && (scene == race_scene || (off > -5000 && off < 5000)) ? t + cur.elapsed : t;
+    if (!show || (scene != race_scene && (off <= -5000 || off >= 5000))) return t;
+    return (t > 0 ? t : 0) + cur.elapsed;
+}
+
+/* The game gets the sky and the weather ready, for the screen before the race and for the race itself: the weather from
+   the saved race's numbers. Was that done? */
+_Bool rs_weather(char *org) {
+    if (!show || org != race_org || !(cur.weather[0] | cur.weather[1] | cur.weather[2])) return 0;
+    for (int i = 0; i < 3; i++) U32(PTR(PTR(org, SEEDS), 8), 4 * i) = cur.weather[i];
+    return 1;
+}
+
+/* they are ready, but as at the event's start: the time of day, the wet road and the clouds as they were left */
+void rs_ready(char *org) {
+    if (!show || org != race_org) return;
+    race_scene = PTR(org, SCENE);
+    race_now = 0;
+    set_sky();
+    set_road();
+    g_new_clouds(org);
 }
 
 /* A resumed race's cars pass the start line just before the start. The game times a lap from the line only when it is
@@ -428,23 +452,31 @@ static int32_t time_first_lap(char *rec, int32_t lap, float length) {
     return since;
 }
 
-/* a race (or practice, qualifying ...) is about to start; also after Retry */
+/* a race (or practice, qualifying ...) is about to start; also after Retry, and for the screen before the race */
 void rs_phase(char *mode) {
     line.score = 0;
     int32_t state = I32(mode, 0x1a4);
+    _Bool before = state == 3 || state == 4, race = state == 6 || state == 10;
     char *gp = g_params();
-    uint32_t event = state == 6 || state == 10 ? event_of(gp) : 0;
-    cur_event = event;
-    if (!event && !rs_mode && !old.event) return;
+    uint32_t event = before || race ? event_of(gp) : 0;
+    cur_event = race ? event : 0;
+    if (!event && !rs_mode && !old.event) {
+        if (before || race) show = 0;
+        return;
+    }
     char *org = org_of(mode), *loader = loader_of(mode);
     if (old.event) restore(gp, loader);
-    if (!event) {
+    if (!event || before) {
         if (rs_mode) g_set_restore(PTR(org, RACE_MGR), 0);
-        if (state == 6 || state == 10) rs_mode = 0;
+        if (before || race) rs_mode = show = 0;
+        if (event) {
+            race_org = org;
+            show = load(event, loader); /* so that this screen shows its sky */
+        }
         return;
     }
     uint32_t was = rs_mode;
-    rs_mode = load(event, loader);
+    rs_mode = show = load(event, loader);
     if (was && !rs_mode) g_set_restore(PTR(org, RACE_MGR), 0);
     last_lap = 0;
     base_ms = 0;

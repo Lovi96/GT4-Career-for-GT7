@@ -32,7 +32,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_list_rest": 0x1847896, "g_cafe_quests": 0x3a5c3b0, "g_race_list": 0x3c252b0,
     "g_set_key": 0x1722de0, "g_set_text": 0x1722700, "g_insert_child": 0x177e6d0, "g_pack_alignment_y": 0x1764840,
     "g_lock_rest": 0x175e2a7, "g_set_sky": 0x20b7840, "g_score_rest": 0x368b8e6,
-    "g_words_rest": 0x1722c46, "g_clock_rest": 0x1cd3316, "g_car_name": 0x2b99f80, "g_free": 0x3fd49f0,
+    "g_words_rest": 0x1722c46, "g_clock_rest": 0x1cd3316, "g_start_sky": 0x1cd5d30, "g_make_ready": 0x1cd6bb0, "g_new_clouds": 0x2e4c210, "g_car_name": 0x2b99f80, "g_free": 0x3fd49f0,
 }, "1.71": {
     "g_next_phase": 0x36d3420, "g_stored_entry": 0x1f7aa10,
     "g_lap_rest": 0x36cfea6, "g_finish_rest": 0x36d1e76, "g_send_race_start": 0x36ba030, "g_start_clock": 0x1f711a0,
@@ -41,7 +41,7 @@ GAME = {"1.73": {  # exe RVAs
     "g_list_rest": 0x19a7e16, "g_cafe_quests": 0x382b9b0, "g_race_list": 0x3a0cd00,
     "g_set_key": 0x1886e30, "g_set_text": 0x1886a70, "g_insert_child": 0x18df580, "g_pack_alignment_y": 0x18c5dc0,
     "g_lock_rest": 0x18bf827, "g_set_sky": 0x238eb60, "g_score_rest": 0x1b8bc76,
-    "g_words_rest": 0x1886c96, "g_clock_rest": 0x1eb6c76, "g_car_name": 0x1507b60, "g_free": 0x3d651d0,
+    "g_words_rest": 0x1886c96, "g_clock_rest": 0x1eb6c76, "g_start_sky": 0x1eb9560, "g_make_ready": 0x1eba3d0, "g_new_clouds": 0x1ac3a10, "g_car_name": 0x1507b60, "g_free": 0x3d651d0,
 }}
 HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_phase", 0x385ad26, "e835330000", "e8"),
@@ -58,6 +58,11 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_green", 0x1d3148f, "e88c0c0400", "e8"),
     ("hook_clock", 0x1cd3310, "554889e54157", "e9"),
     ("hook_scene", 0x23645ee, "ff90a8000000", "e8"),
+    ("hook_scene", 0x20d9449, "ff90a8000000", "e8"),
+    ("hook_scene", 0x20d946b, "ff90a8000000", "e8"),
+    ("hook_scene", 0x3668e3a, "ff90a8000000", "e8"),
+    ("hook_weather", 0x1cd67c8, "e863f5ffff", "e8"),
+    ("hook_ready", 0x2e319b3, "e8f851eafe", "e8"),
 ], "1.71": [
     ("hook_phase", 0x36d0a86, "e895290000", "e8"),
     ("hook_entry", 0x1f3e83f, "e8ccc10300", "e8"),
@@ -73,6 +78,11 @@ HOOKS = {"1.73": [  # (entry, exe RVA, original bytes, opcode)
     ("hook_green", 0x1f2f3e7, "e8b41d0400", "e8"),
     ("hook_clock", 0x1eb6c70, "554889e54157", "e9"),
     ("hook_scene", 0x263aa1e, "ff90a8000000", "e8"),
+    ("hook_scene", 0x23aff49, "ff90a8000000", "e8"),
+    ("hook_scene", 0x23aff6b, "ff90a8000000", "e8"),
+    ("hook_scene", 0x3552838, "ff90a8000000", "e8"),
+    ("hook_weather", 0x1eb9ff8, "e863f5ffff", "e8"),
+    ("hook_ready", 0x1aa8e13, "e8b8154100", "e8"),
 ]}
 
 
@@ -110,7 +120,7 @@ def build(game: str, races: list[tuple[str, str, int]]) -> None:
         defs.append(f"--defsym=DAY_START={day:#x}")
         subprocess.run(["as", "--64", *(["--defsym", "GT7_171=1"] if game == "1.71" else []), "-o", str(d / "e.o"), str(NATIVE / "endurance_resume.S")], check=True)
         (d / "l.ld").write_text("SECTIONS { . = %#x; .all : { *(.text.entry) *(.text*) *(.rodata*) *(.data*) *(.bss*) *(COMMON) "
-                                ". = ALIGN(16); } /DISCARD/ : { *(.note*) *(.comment) *(.eh_frame) } }\n" % OFFSET)
+                                ". = ALIGN(16); } =0 /DISCARD/ : { *(.note*) *(.comment) *(.eh_frame) } }\n" % OFFSET)
         subprocess.run(["ld", "-static", "-e", "0", "-T", str(d / "l.ld"), *defs, "-o", str(d / "r.elf"), str(d / "e.o"),
                         *map(str, objs)], check=True)
         assert "R_X86" not in subprocess.check_output(["readelf", "-r", str(d / "r.elf")], text=True)
