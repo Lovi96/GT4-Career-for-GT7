@@ -17,7 +17,7 @@
 #ifdef GT7_171
 #define RACE_MGR   0x2558    /* in the race's organizer: what runs the race */
 #define RACE_CARS  0x2560    /* its cars */
-#define START_TIME 0x99c38   /* ms since midnight UTC where the event starts; twice */
+#define START_TIME 0x99c38   /* ms since midnight UTC: where the event starts, +4 = where this race did (see set_sky) */
 #define SCENE      0x9c3a8   /* what is drawn of the race */
 #define SKY        0x999d8   /* the sky: +0x18 where its time starts, +0x20 where it is (double, s), +0x48 its speed */
 #define G_PARAMS   0x3953770 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
@@ -271,11 +271,13 @@ static void restore(char *gp, char *loader) {
 static void set_sky(void) {
     char *sky = race_org + SKY;
     int32_t zone = ((int32_t (*)(char *))PTR(PTR(sky, 0), 0x38))(sky);
-    int64_t begin = ((int64_t)I32(race_org, START_TIME + 4) + zone + DAY) % DAY; /* on the clock at the track */
+    int32_t start = I32(race_org, START_TIME);
+    I32(race_org, START_TIME + 4) = start; /* at the start the game notes the sky's time here, which is ours already */
+    int64_t begin = ((int64_t)start + zone + DAY) % DAY; /* on the clock at the track */
     int64_t at = begin + (int64_t)((double)cur.elapsed * F32(sky, 0x48));
     double last = F64(sky, 0x30);
     if (!U8(sky, 0xb) && last > 0.0 && at > (int64_t)(last * 1000.0)) at = (int64_t)(last * 1000.0);
-    at += I32(race_org, START_TIME + 4) - begin; /* and back to the game's */
+    at += start - begin; /* and back to the game's */
     int64_t off = (((int64_t)(F64(sky, 0x18) * 1000.0) - at) % DAY + DAY) % DAY;
     if (off > 1000 && off < DAY - 1000) g_set_sky(sky, (int32_t)(at % DAY));
 }
