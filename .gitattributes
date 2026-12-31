@@ -1,0 +1,3 @@
+# GitHub shows README.md; the zips only have README.txt
+README.md export-ignore
+.gitattributes export-ignore
