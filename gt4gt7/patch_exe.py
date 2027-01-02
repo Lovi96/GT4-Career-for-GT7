@@ -561,8 +561,10 @@ def _drop_last_section(d: bytearray, pe: "_Pe") -> None:
 
 
 @contextmanager
-def temporary_gp_preload_hook(exe_path: Path) -> Iterator[None]:
-    """Install the 46-byte gp.gpb preload stub on a vanilla exe, always restoring it."""
+def temporary_gp_preload_hook(exe_path: Path, pictures: tuple[str, ...] = ()) -> Iterator[None]:
+    """Install the 46-byte gp.gpb preload stub on a vanilla exe, always restoring it.
+
+    pictures: files of GT7 that it also writes to /data/gt7offline/gt4_pictures.bin (native/read_pictures.c)."""
     exe_path = Path(exe_path)
     d = bytearray(exe_path.read_bytes())
     game, _ = _identify(d)
@@ -572,6 +574,11 @@ def temporary_gp_preload_hook(exe_path: Path) -> Iterator[None]:
     stub = bytes.fromhex(g["stub_hex"])
     orig_call = bytes.fromhex(g["orig_call_hex"])
     new_call = bytes.fromhex(g["new_call_hex"])
+    if pictures:
+        r = json.loads((DATA_DIR / "read_pictures.json").read_text(encoding="utf-8"))[game]
+        stub = stub[:-2] + bytes.fromhex(r["stub_end_hex"])
+        stub = stub.ljust(r["va"] - g["cave_va"], b"\0") + bytes.fromhex(r["hex"])
+        stub += b"".join(p.encode() + b"\0" for p in pictures) + b"\0"
     raw, _ = _Pe(d).elf0()
     installed = False
     try:

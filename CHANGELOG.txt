@@ -2,6 +2,18 @@
   GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
 ================================================================================
 
+1.4.1  (31 December 2026)
+--------------------------------------------------------------------------------
+
+CHANGED
+
+* No pictures from GT7 in the download any more. The photos of the 34 rare
+  finished cars at the used car dealer and the icons of the 12 extra RX-8 paints
+  are now made on your PC while you install, from the files of your own game.
+  If you update from an older version, GT7 opens and closes by itself once more
+  for that. You don't have to do anything.
+
+
 1.4.0  (30 December 2026)
 --------------------------------------------------------------------------------
 

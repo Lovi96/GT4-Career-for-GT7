@@ -1,6 +1,6 @@
 # The used dealer's tiles show a photo of the car. For a car with one of the game's own liveries they ask for the
-# livery's own photo, /livery/style/10000000/<n>/used.jpg, which no livery has. The mod brings its own photos of the
-# cars it sells there, so an image with such a path loads /APP_DATA/gt4_used_<n>.jpg instead (gt4gt7/data/used_photos).
+# livery's own photo, /livery/style/10000000/<n>/used.jpg, which no livery has. The installer makes photos of the
+# cars the mod sells there, so an image with such a path loads /APP_DATA/gt4_used_<n>.jpg instead (gt4gt7/pictures.py).
 # Build: as + ld -Ttext=0x3ac0200 --oformat binary.
 .intel_syntax noprefix
 .text

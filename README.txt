@@ -1,7 +1,7 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.4.0, for GT7 1.73 and 1.71 on RyGT
+  Version 1.4.1, for GT7 1.73 and 1.71 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
@@ -115,7 +115,8 @@ uninstall.bat puts the original game files back. The installer never edits your
 save.
 
 Updating:  unzip the new version over the old folder and run install.bat again.
-           It remembers your answers and your seed.
+           It remembers your answers and your seed. From a version before
+           1.4.1, GT7 opens and closes by itself once more.
 
 Linux:     ./install.sh --rygt "/path/to/RyGT"
            (not tested with this version)
@@ -202,8 +203,10 @@ TROUBLESHOOTING
   It needs the folder with the unpacked files of GT4.VOL, not the disc image and
   not GT4.VOL itself.
 
-* "gt4music.exe is missing" or can't be started
-  Some antivirus programs block it. Allow it there and unpack the zip again.
+* "gt4music.exe is missing" or can't be started, or "Some car pictures could not
+  be made" because of gt4pictures.exe
+  Some antivirus programs block these. Allow them there and unpack the zip
+  again.
 
 * "Unsupported Gran Turismo 7.exe"
   The game isn't version 1.73 or 1.71 with RyGT's Offline mode profile, or
@@ -222,8 +225,12 @@ Special thanks to Ric for providing a solid foundation to build upon, most of
 the used car dealer and week logic and the inspiration for this project!
 
 Fan project, not affiliated with Sony Interactive Entertainment or Polyphony
-Digital. The 34 dealer photos and the 12 RX-8 icons are edited from GT7's own
-pictures; apart from them it contains no game files. MIT License for everything
-else, see the LICENSE file. The Music Converter uses LibAtrac9 by Alex Barney
-(MIT License) and miniaudio by David Reid (public domain or MIT-0); their
-license texts are in gt4music/native/converter.
+Digital. It contains no pictures and no music from the games: the photos of the
+rare finished cars and the icons of the RX-8 paints are made on your PC from
+your own GT7. MIT License, see the LICENSE file. The Music Converter uses
+LibAtrac9 by Alex Barney (MIT License) and miniaudio by David Reid (public
+domain or MIT-0); their license texts are in gt4music/native/converter. The
+installer's gt4pictures uses the BC7 decoder of texture2ddecoder by K0lb3 (MIT
+License) and bimg by Branimir Karadzic (BSD 2-Clause License), see
+native/pictures/LICENSE-bc7.txt, and stb_image by Sean Barrett (public domain or
+MIT License).

@@ -9,6 +9,7 @@ to the factory paints.
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import struct
 import zlib
@@ -18,7 +19,6 @@ from .liveries import STYLE_BASE
 
 FIRST_STYLE = 60001  # GT7's own go up to about 5,200
 STYLE_TYPE = 5       # "read it from APP_DATA"
-ICONS = Path(__file__).parent / "data" / "ai_paint_icons"  # one per style number: new colours need new ones
 
 # car -> (GT7's car id, PP, body parts, colours). A colour is a paint of GT Auto (PAINTCOLOR_SP.dmsb), or red, green, blue.
 AI_PAINTS: dict[str, tuple[int, float, tuple[int, ...], tuple]] = {
@@ -42,6 +42,32 @@ AI_PAINTS: dict[str, tuple[int, float, tuple[int, ...], tuple]] = {
             791,           # TVR Crystal Topaz Pearlescent
             (20, 130, 60), # green
         ),
+    ),
+}
+
+
+def _ellipse(x: float, y: float, w: float, h: float) -> tuple[float, ...]:
+    return tuple(round(v, 1) for k in range(24) for v in (x + w * math.cos(k * math.pi / 12), y + h * math.sin(k * math.pi / 12)))
+
+
+# car -> (GT7's icon of it in a white paint, that paint, outlines on the icon of what isn't painted, and of what is after
+# all, in front of those). The colours' icons are made from it (pictures.py).
+WHITE_ICONS = {
+    "rx8_spirit_r_12": (
+        "/car/0001/0128/thumbnail/73_00.img", (254, 255, 250),  # Crystal White Pearl Mica
+        (
+            (266, 194, 300, 169, 340, 145, 370, 139, 430, 137, 467, 140, 441, 172, 419, 194),             # windscreen
+            (438, 193, 457, 168, 476, 149, 500, 140, 532, 138, 547, 186, 525, 188),                       # door window
+            (533, 139, 574, 149, 581, 157, 582, 178, 576, 184, 546, 187),                                 # rear window
+            (240, 245, 262, 228, 290, 220, 322, 215, 331, 219, 327, 228, 308, 238),                       # headlights
+            (126, 241, 134, 220, 142, 216, 148, 226, 138, 244),
+            (240, 269, 258, 260, 306, 253, 305, 266, 293, 291, 257, 292),                                 # fog light
+            (126, 251, 234, 250, 236, 257, 223, 285, 200, 294, 165, 294, 143, 286),                       # grille
+            (408, 225, 432, 223, 431, 231, 418, 241),                                                     # side vent
+            (668, 193, 677, 192, 683, 209, 672, 209),                                                     # tail light
+            _ellipse(365, 286, 41, 60), _ellipse(639, 281, 34, 52),                                       # wheels
+        ),
+        ((461, 183, 463, 174, 473, 170, 497, 170, 500, 176, 497, 181, 480, 184),),                       # mirror
     ),
 }
 
@@ -122,8 +148,8 @@ def remove_styles(folder: Path) -> int:
     return len(ours)
 
 
-def write_styles(folder: Path) -> int:
-    """Write the files of every style below APP_DATA."""
+def write_styles(folder: Path, icons: dict[int, Path]) -> int:
+    """Write the files of every style below APP_DATA. icons: the car's picture for every style number."""
     remove_styles(folder)
     layers = {f"{name}.dat": _empty_layer(size) for name, size in (
         ("4k_4", 4096), ("2k_5", 2048), ("1k_6", 1024), ("256_7", 256), ("128_8", 128))}
@@ -140,5 +166,6 @@ def write_styles(folder: Path) -> int:
         parts = {"car_label": car, "basic_info": {"variation": 0}}
         (d / "cp.json").write_bytes(json.dumps(parts, separators=(",", ":")).encode() + b"\0")
         # The car's icon in the race page and the results. GT7 tells a PNG by its content, whatever the name says.
-        shutil.copyfile(ICONS / f"{n}.png", d / "thumb_2.img")
+        if n in icons:
+            shutil.copyfile(icons[n], d / "thumb_2.img")
     return len(style_numbers())

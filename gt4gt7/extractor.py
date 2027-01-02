@@ -19,6 +19,7 @@ from typing import Any
 
 from ._proc_mem import ProcessMemoryReader, read_pe_elf0_info
 from ._zstd import decompress as zstd_decompress, ensure_zstd_available
+from . import pictures
 from .patch_exe import (
     REQUIREMENT,
     ensure_exe_backup,
@@ -407,6 +408,57 @@ def _dump_gp_archive(mem: ProcessMemoryReader, gpb_addr: int, out_dir: Path) -> 
     return ok_raw, ok_json
 
 
+def _to_vanilla(paths: RygtPaths) -> None:
+    """Nothing is read from a GT7 that the mod has changed."""
+    st = exe_status(paths.exe)
+    if st in ("patched", "patched_older"):
+        print("  Existing career mod detected; temporarily switching to vanilla for clean extraction...")
+        restore_exe(paths.exe, paths.exe_bak)
+    elif st == "vanilla":
+        ensure_exe_backup(paths.exe, paths.exe_bak)
+    else:
+        raise RuntimeError(
+            f"Unsupported Gran Turismo 7.exe binary (state={st}).\n{REQUIREMENT}"
+        )
+
+
+def _wait_for_pictures(paths: RygtPaths, proc: subprocess.Popen[bytes], timeout_sec: float) -> bool:
+    t0 = last_log = grew = time.monotonic()
+    size = pictures.bytes_read(paths)
+    while not pictures.all_read(paths):
+        now = time.monotonic()
+        if pictures.bytes_read(paths) != size:
+            size, grew = pictures.bytes_read(paths), now
+        if proc.poll() is not None or now - t0 >= timeout_sec or (size and now - grew >= 20):  # it froze on a picture
+            return False
+        if now - last_log >= 10.0:
+            last_log = now
+            print(f"  [t={now - t0:4.1f}s] Waiting for GT7's car pictures...", flush=True)
+        time.sleep(0.4)
+    return True
+
+
+def read_pictures(
+    paths: RygtPaths,
+    *,
+    timeout_sec: float = 120.0,
+    wine_prefix: str | None = None,
+    wine_cmd: str | None = None,
+) -> bool:
+    """Start GT7 briefly and let it read the pictures of pictures.wanted (dump_vanilla_tables does the same on the way)."""
+    _to_vanilla(paths)
+    print("  Starting GT7 briefly to read its pictures of the cars. The mod makes its own ones from them...")
+    print("  (A GT7 window may flash briefly — please let it close automatically!)")
+    pictures.forget(paths)
+    with temporary_gp_preload_hook(paths.exe, pictures.wanted(paths)):
+        proc, env = launch_gt7_process(paths, wine_prefix=wine_prefix, wine_cmd=wine_cmd, quiet=True)
+        try:
+            ok = _wait_for_pictures(paths, proc, timeout_sec)
+        finally:
+            terminate_gt7_process(proc, env)
+    return ok and pictures.collect(paths)
+
+
 def dump_vanilla_tables(
     paths: RygtPaths,
     *,
@@ -421,17 +473,8 @@ def dump_vanilla_tables(
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     tables = schema["tables"]
 
-    # Guarantee we are reading 100% pure VANILLA game tables (never already-modded ones!)
-    st = exe_status(paths.exe)
-    if st in ("patched", "patched_older"):
-        print("  Existing career mod detected; temporarily switching to vanilla for clean extraction...")
-        restore_exe(paths.exe, paths.exe_bak)
-    elif st == "vanilla":
-        ensure_exe_backup(paths.exe, paths.exe_bak)
-    else:
-        raise RuntimeError(
-            f"Unsupported Gran Turismo 7.exe binary (state={st}).\n{REQUIREMENT}"
-        )
+    _to_vanilla(paths)
+    pictures.forget(paths)
 
     _raw_base, elf0_va = read_pe_elf0_info(paths.exe)
     paths.vanilla_dms_dir.mkdir(parents=True, exist_ok=True)
@@ -440,7 +483,7 @@ def dump_vanilla_tables(
     print("  Starting GT7 briefly (~15-30 seconds) to extract your game's vanilla tables...")
     print("  (A GT7 window may flash briefly — please let it close automatically!)")
 
-    with temporary_gp_preload_hook(paths.exe):
+    with temporary_gp_preload_hook(paths.exe, pictures.wanted(paths)):
         proc, env = launch_gt7_process(
             paths, wine_prefix=wine_prefix, wine_cmd=wine_cmd, quiet=True
         )
@@ -529,10 +572,12 @@ def dump_vanilla_tables(
 
                 # Dump all GP race JSONs
                 ok_raw, ok_json = _dump_gp_archive(mem, gp_addr, paths.vanilla_gp_dir)
+            _wait_for_pictures(paths, proc, 60.0)
         finally:
             # MUST stop GT7 and release Windows PE lock BEFORE temporary_gp_preload_hook restores exe!
             terminate_gt7_process(proc, env)
 
+    pictures.collect(paths)
     failed = [r.get("name") for r in results if r and r.get("status") not in ("ok", "empty")]
     if failed:
         raise RuntimeError(

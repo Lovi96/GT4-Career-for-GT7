@@ -10,10 +10,10 @@ import shutil
 import struct
 import sys
 
-from . import __version__, ai_paints
+from . import __version__, ai_paints, pictures
 from ._zstd import ensure_zstd_available, zstd_backend
 from .build_mod import build_and_write_bundle
-from .extractor import dump_vanilla_tables
+from .extractor import dump_vanilla_tables, read_pictures
 from .patch_exe import (
     REQUIREMENT,
     apply_exe_patch,
@@ -254,6 +254,11 @@ def cmd_install(args: argparse.Namespace) -> int:
     print("\n[2/4] Preparing vanilla game tables...")
     if paths.has_full_vanilla_cache() and not args.redump:
         print(f"  Using cached vanilla tables in {paths.cache_dir.name}/vanilla/ (pass --redump to re-extract).")
+        if not pictures.have_sources(paths) and not pictures.collect(paths):
+            try:
+                read_pictures(paths, timeout_sec=args.timeout, wine_prefix=wine_prefix, wine_cmd=wine_cmd)
+            except Exception as e:  # the career works without them; build_and_write_bundle says what is missing
+                print(f"  [!] GT7's car pictures could not be read: {e}")
     else:
         dump_vanilla_tables(
             paths,
@@ -579,6 +584,7 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
         if artifact.exists():
             artifact.unlink()
             removed.append(artifact.name)
+    pictures.forget(paths)
     photos = paths.used_photos
     for photo in photos:
         photo.unlink()

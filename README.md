@@ -72,7 +72,7 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
    ```
    Older RyGT versions call it `gt7s173.bin` on GT7 1.73.
 
-**Updating:** unzip the new version over the old folder and run `install.bat` again. It remembers your answers and your seed.
+**Updating:** unzip the new version over the old folder and run `install.bat` again. It remembers your answers and your seed. From a version before 1.4.1, GT7 opens and closes by itself once more.
 
 **Removing:** `uninstall.bat` puts the original game files back. The installer never edits your save.
 
@@ -134,7 +134,7 @@ The installer and the converters see which version you have. Every feature works
 | **"shop_catalog_1710.json was not found"** | GT7 creates this file itself. Start GT7 from RyGTLauncher with the *Offline mode* profile once, close the game and run `install.bat` again. |
 | **The installer times out while reading the tables** | Start GT7 once so its shaders can compile, close it, then run `install.bat --timeout 240`. |
 | **A GT4 converter says that GT4 is still packed, or finds no map or music** | It needs the folder with the unpacked files of GT4.VOL, not the disc image and not GT4.VOL itself. |
-| **"gt4music.exe is missing" or can't be started** | Some antivirus programs block it. Allow it there and unpack the zip again. |
+| **"gt4music.exe is missing" or can't be started, or "Some car pictures could not be made" because of gt4pictures.exe** | Some antivirus programs block these. Allow them there and unpack the zip again. |
 | **"Unsupported Gran Turismo 7.exe"** | The game isn't version 1.73 or 1.71 with RyGT's *Offline mode* profile, or another mod has changed it (uninstall that mod first). Nothing has been changed. |
 
 Not every race has been driven yet. Saving and going on in an endurance race has been tried in the game on 1.73, but none has been driven for its full new length yet. Bug reports are welcome: [open an issue](https://github.com/Lovi96/GT4-Career-for-GT7/issues).
@@ -143,4 +143,4 @@ Not every race has been driven yet. Saving and going on in an endurance race has
 
 Special thanks to **Ric** for providing a solid foundation to build upon, most of the used car dealer and week logic and the inspiration for this project!
 
-<sub>Fan project, not affiliated with Sony Interactive Entertainment or Polyphony Digital. The 34 dealer photos and the 12 RX-8 icons are edited from GT7's own pictures; apart from them it contains no game files. [MIT License](LICENSE) for everything else. The Music Converter uses LibAtrac9 by Alex Barney (MIT License) and miniaudio by David Reid (public domain or MIT-0); their license texts are in [gt4music/native/converter](gt4music/native/converter).</sub>
+<sub>Fan project, not affiliated with Sony Interactive Entertainment or Polyphony Digital. It contains no pictures and no music from the games: the photos of the rare finished cars and the icons of the RX-8 paints are made on your PC from your own GT7. [MIT License](LICENSE). The Music Converter uses LibAtrac9 by Alex Barney (MIT License) and miniaudio by David Reid (public domain or MIT-0); their license texts are in [gt4music/native/converter](gt4music/native/converter). The installer's gt4pictures uses the BC7 decoder of texture2ddecoder by K0lb3 (MIT License) and bimg by Branimir Karadzic (BSD 2-Clause License), see [LICENSE-bc7.txt](native/pictures/LICENSE-bc7.txt), and stb_image by Sean Barrett (public domain or MIT License).</sub>

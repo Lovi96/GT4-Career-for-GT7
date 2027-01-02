@@ -44,7 +44,7 @@ from .dealer_lines import add_dealer_rows
 from .gpb4 import pack_gpb4
 from .paths import INSTALLER_ROOT, RygtPaths, default_rygt_root
 from .rtext_mod import GT4_EVENT_FOLDER_ORDER, build_gt4_text_bin, event_title
-from . import ai_paints, gt4_171
+from . import ai_paints, gt4_171, pictures
 from .gt4_halls import apply_tables as apply_gt4_halls, configure_prizes, prize_seed as hall_prize_seed, prize_style, random_licence_prizes
 from .paint import paint_counts, random_paint
 
@@ -952,9 +952,13 @@ def build_and_write_bundle(
     paths.mystery_car_png.write_bytes((Path(__file__).parent / "data" / "gt4_mystery_car.png").read_bytes())
     for old in paths.used_photos:
         old.unlink()
-    for photo in (Path(__file__).parent / "data" / "used_photos").glob("*.jpg"):  # named after the livery's style
-        (paths.app_data_dir / f"gt4_used_{photo.name}").write_bytes(photo.read_bytes())
-    ai_paints.write_styles(paths.app_data_dir)
+    photos, icons, wrong = pictures.make(paths)
+    for style, photo in photos.items():
+        (paths.app_data_dir / f"gt4_used_{style}.jpg").write_bytes(photo.read_bytes())
+    ai_paints.write_styles(paths.app_data_dir, icons)
+    if wrong:
+        print(f"  [!] Some car pictures of the used dealer and the RX-8 races could not be made: {wrong}.")
+        print("      The career works without them. Run the installer again to give it another try.")
 
     gp_stats: dict[str, int] | None = None
     gp_size = 0

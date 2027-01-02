@@ -126,6 +126,11 @@ class RygtPaths:
         return self.cache_dir / "vanilla" / "gp"
 
     @property
+    def pictures_dir(self) -> Path:
+        """GT7's pictures that ours are made from, and ours (pictures.py)."""
+        return self.cache_dir / "pictures"
+
+    @property
     def calendar_state(self) -> Path:
         return self.cache_dir / "calendar_state.json"
 
