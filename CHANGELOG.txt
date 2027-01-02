@@ -2,6 +2,59 @@
   GT4 CAREER FOR GRAN TURISMO 7: CHANGELOG
 ================================================================================
 
+1.5.0  (2 January 2027)
+--------------------------------------------------------------------------------
+
+NEW
+
+* New! Real championships. The 30 series that were championships in GT4, from the
+  Beetle Cup to Formula GT, are real championships now, with points after every
+  round and a final ranking. Every race in them still works on its own, and its
+  page has a second button, Start Championship.
+  - Stop after any round and go on later, with Continue Championship on the page
+    of any race of that series. A round you quit starts from the beginning.
+  - The long rounds of 1000 Miles! and Formula GT also save themselves every lap:
+    quit in the middle and go on from there, with the same car. This save is
+    separate from the one of the same race driven on its own.
+  - The page tells you how it stands: your car, your place and points, and the
+    next race. Without one under way it says "Championship not started yet."
+  - The champion gets the prize car from the Cafe and GT4's championship prize
+    money, every time you win it. Winning the single races no longer counts for
+    these books. Books you have already finished stay finished.
+  - Their menu books at the Cafe have a gold cup on them and say "Championship".
+  - Your rivals are the same drivers in the same colours in every round.
+  - Formula GT is two championships, of 8 and 7 rounds, with a book each.
+  - GT7's points: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1.
+
+* New! Every event has its own folder in the GT4 Career Directory of World
+  Circuits: 122 of them, in the order of the Cafe's menu books. A folder is named
+  after its event, not after its first race.
+
+FIXED
+
+* Fixed a bug where folders in the directory showed the name and progress of
+  other events' races.
+* Fixed a bug where the list of lap times could show the same time for two laps in
+  a row.
+
+CHANGED
+
+* GT7's own ten championships are gone from World Circuits, and so are their menu
+  books. A book you have already finished leaves the archive, but you keep its
+  prize car and the money.
+* Their prize cars:
+  - The Citroen DS 21 Pallas '70 is the prize of the 2CV Classics now. Before, it
+    was the BX 19 TRS '87, which the used car dealer sells.
+  - The Toyota Supra GT Road Car (300,000 Cr) and the Ford Mustang American Racer
+    (450,000 Cr) are on sale at the Legend Cars now.
+  - You can already buy the others at the dealers.
+* Restore Rigidity at GT Auto costs 15,000, 20,000, 30,000, 40,000 or 50,000 Cr now,
+  depending on the price class of the car. It was GT4's 50,000 Cr for every car,
+  which was more than many cars cost.
+* GT7 1.71 is no longer supported: you need GT7 1.73. Versions up to 1.4.1 still
+  work with 1.71.
+
+
 1.4.1  (31 December 2026)
 --------------------------------------------------------------------------------
 

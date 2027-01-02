@@ -1092,10 +1092,11 @@ LEGEND_FROM_USED: tuple[str, ...] = (
 )
 # From GT7's used dealer too, but prizes only (the user's icons) unless the prize cars are random
 ICONIC_PRIZES: tuple[str, ...] = ("dino_246gt_69", "countach_25th_88", "diablo_gt_00")
-# Cars GT7 never sells (the Power Pack's six and three giveaways). Some are prizes here; with random prize cars
-# the Legend Cars sell them, so none can be missed.
-NEVER_SOLD: tuple[str, ...] = (
-    "mustang_gt_race_xx", "supra_rz_lm_road_xx", "kpgc10_skyline_gtr_race_xx", "levin_gt_tuned_xx",
+# Cars GT7 never sells (the Power Pack's six and three giveaways). The Legend Cars have the ones that are no prize here, and
+# all of them with random prize cars, so none can be missed.
+NO_PRIZES: tuple[str, ...] = ("mustang_gt_race_xx", "supra_rz_lm_road_xx")
+NEVER_SOLD: tuple[str, ...] = NO_PRIZES + (
+    "kpgc10_skyline_gtr_race_xx", "levin_gt_tuned_xx",
     "_911_sc_rally_xx", "volkswagen_1200_d_race_xx",
     "gr010_hybrid_21_ovs22", "rx_vision_gt3_concept_20_stl", "x2019_comp_19_25anv",
 )
@@ -1189,10 +1190,10 @@ def _legend_from_used_entries(vanilla: dict, next_id: int) -> list[dict]:
 
 
 def _legend_never_sold_entries(vanilla: dict, next_id: int) -> list[dict]:
-    """Legend Car Dealer entries for NEVER_SOLD, in every factory paint and with 100 km on them."""
+    """Legend Car Dealer entries for NO_PRIZES or all of NEVER_SOLD, in every factory paint and with 100 km on them."""
     donor = vanilla["legend_car_dealer"]["online_car_shop"]["cars"][0]
     out: list[dict] = []
-    for label in NEVER_SOLD:
+    for label in NEVER_SOLD if prize_seed() is not None else NO_PRIZES:
         entry = json.loads(json.dumps(donor))
         variants = [{"car_label": label, "accumulated_status": {"odo_meter": 100_000}, "basic_info": {"variation": v}}
                     for v in range(paint_counts().get(label, 1))]
@@ -1225,8 +1226,7 @@ def _legend_pool(vanilla: dict, is_173: bool, seed: str | None) -> list[dict]:
     if is_173:
         pool.extend(_legend_173_entries(cars))
     pool.extend(_legend_from_used_entries(vanilla, max(int(e.get("id", 0)) for e in cars + pool) + 1))
-    if prize_seed() is not None:
-        pool.extend(_legend_never_sold_entries(vanilla, max(int(e.get("id", 0)) for e in pool) + 1))
+    pool.extend(_legend_never_sold_entries(vanilla, max(int(e.get("id", 0)) for e in pool) + 1))
     if seed is not None:
         pool.sort(key=lambda e: e["car_parameter"]["car_label"])
         random.Random(f"legend-order:{seed}").shuffle(pool)

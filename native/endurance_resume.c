@@ -9,40 +9,24 @@
  *    time of day, the weather, the wet road, and the time or laps that are left. Retry, or Start after leaving to the race's menu,
  *    does the same;
  *  - finishing the race clears its place.
- * Cars are loaded in their usual order; only their start places and the engine's restore data differ. Offsets into the
- * game's objects are the same in GT7 1.73 and 1.71, but for these.
+ * A round of a championship of ours (championships.c) has a place of its own, apart from the same race driven singly.
+ * Cars are loaded in their usual order; only their start places and the engine's restore data differ.
  */
 #include <stdint.h>
 
-#ifdef GT7_171
-#define RACE_MGR   0x2558    /* in the race's organizer: what runs the race */
-#define RACE_CARS  0x2560    /* its cars */
-#define START_TIME 0x99c38   /* ms since midnight UTC: where the event starts, +4 = where this race did (see set_sky) */
-#define SCENE      0x9c3a8   /* what is drawn of the race */
-#define SKY        0x999d8   /* the sky: +0x18 where its time starts, +0x20 where it is (double, s), +0x48 its speed */
-#define G_PARAMS   0x3953770 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
-#define SCORE_KIND 0x5399648
-#define GET_WEAR   0x24ff840 /* the usual kind of car's function that tells a tyre's wear */
-#define GROUND     0x2e770   /* in the organizer: the road's wetness */
-#define GROUND_OF  0x542c760 /* the table of its usual kind */
-#define SEEDS      0x33758   /* in the organizer: +8 -> the three random numbers its weather is made from */
-#define CAR_ROWS   0x63cd2c8 /* the car table: first row and end, bytes per row (+0 car code, +8 label) */
-#define CAR_ROW    0x208
-#else
-#define RACE_MGR   0x2560
-#define RACE_CARS  0x2568
-#define START_TIME 0x99e78
-#define SCENE      0x9c5e8
-#define SKY        0x99c18
-#define G_PARAMS   0x3b5b820
+#define RACE_MGR   0x2560    /* in the race's organizer: what runs the race */
+#define RACE_CARS  0x2568    /* its cars */
+#define START_TIME 0x99e78   /* ms since midnight UTC: where the event starts, +4 = where this race did (see set_sky) */
+#define SCENE      0x9c5e8   /* what is drawn of the race */
+#define SKY        0x99c18   /* the sky: +0x18 where its time starts, +0x20 where it is (double, s), +0x48 its speed */
+#define G_PARAMS   0x3b5b820 /* places in the exe (RVA): g_params, and the table of the usual kind of score */
 #define SCORE_KIND 0x592e198
-#define GET_WEAR   0x2229cd0
-#define GROUND     0x2e790
-#define GROUND_OF  0x5827698
-#define SEEDS      0x33c58
-#define CAR_ROWS   0x6c62918
+#define GET_WEAR   0x2229cd0 /* the usual kind of car's function that tells a tyre's wear */
+#define GROUND     0x2e790   /* in the organizer: the road's wetness */
+#define GROUND_OF  0x5827698 /* the table of its usual kind */
+#define SEEDS      0x33c58   /* in the organizer: +8 -> the three random numbers its weather is made from */
+#define CAR_ROWS   0x6c62918 /* the car table: first row and end, bytes per row (+0 car code, +8 label) */
 #define CAR_ROW    0x210
-#endif
 
 #define U8(p, o)  (*(volatile uint8_t *)((char *)(p) + (o)))
 #define I16(p, o) (*(volatile int16_t *)((char *)(p) + (o)))
@@ -108,8 +92,8 @@ typedef struct {
 typedef struct { uint32_t magic, size; } Head; /* of the file: size counts the head and its races, one per event */
 #define SIZE(places) (sizeof(Head) + (places) * sizeof(Race))
 
-extern const uint32_t rs_events[PLACES]; /* PLACES: set by the build. New events go last, a file may hold fewer */
-extern const uint32_t rs_titles[PLACES]; /* FNV-1a of the events' names, */
+extern const uint32_t rs_events[PLACES]; /* PLACES, ROUND: set by the build. New events go last, a file may hold fewer. ^ ROUND: as a round */
+extern const uint32_t rs_titles[PLACES]; /* FNV-1a of the events' names (0 for a round), */
 extern const int16_t  rs_length[PLACES]; /* and their laps, or minus their minutes */
 #pragma GCC visibility pop
 static const char PATH[] = "/data/gt7offline/gt4_resume.bin";
@@ -129,9 +113,10 @@ static uint16_t standings[CARS];
 static char    *race_org;   /* the resumed race's organizer */
 static char    *race_scene; /* what is drawn of it, */
 static int64_t  race_now;   /* and its clock, as the game has it */
-/* the player's last time over the line: the score and clock they are counted in (0 = not one of our races), the lap it
-   began (0 = not known), the racing time there as the game has measured it, and by its clock */
-static struct { char *score, *live; int32_t slot, lap, total, now; } line;
+/* the player's last time over the line: the score and clock they are counted in (0 = no race), the lap it
+   began (0 = not known), the racing time there as the game has measured it, and by its clock; the car's own record */
+static struct { char *score, *live; int32_t slot, lap, total, now; char *car; } line;
+static int32_t player;      /* the player's slot in the race that starts, + 1 */
 
 static void copy(void *d, const void *s, uint32_t n) { __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(n) :: "memory"); }
 static void zero(void *d, uint32_t n) { __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(0) : "memory"); }
@@ -146,9 +131,17 @@ static uint32_t hash(const char *p, int64_t n) { /* FNV-1a */
 static char *chars(char *s) { return (uint64_t)I64(s, 0x20) >= 0x10 ? PTR(s, 8) : s + 8; }
 static uint32_t hash_str(char *s) { return hash(chars(s), I64(s, 0x18)); }
 
-static uint32_t event_of(char *gp) {
+extern int32_t ch_driving(void); /* championships.c: is a round of a championship being driven? */
+extern void ch_car(uint32_t label);
+
+static uint32_t code_of(char *gp) {
     char *ev = PTR(gp, 0x348);
-    uint32_t h = ev ? hash_str(ev + 8) : 0;
+    return ev ? hash_str(ev + 8) : 0;
+}
+
+/* what the event's race is saved as, 0 = it is not */
+static uint32_t event_of(char *gp) {
+    uint32_t h = code_of(gp) ^ (ch_driving() ? ROUND : 0);
     for (uint32_t i = 0; i < PLACES; i++)
         if (rs_events[i] == h) return h;
     return 0;
@@ -158,6 +151,13 @@ static char *holder_of(char *mode) { return PTR(PTR(PTR(mode, 0x30), 0x90), 0); 
 static char *org_of(char *mode) { return PTR(PTR(holder_of(mode), 0), 0); }
 static char *loader_of(char *mode) { return PTR(PTR(PTR(mode, 0x30), 0x18), 0); }
 static uint32_t car_count(char *loader) { return (uint32_t)((PTR(loader, 0x18) - PTR(loader, 0x10)) / 0x150); }
+
+/* the hash of the player's car */
+static uint32_t player_car(char *loader) {
+    for (uint32_t s = 0, n = car_count(loader); s < n && s < 32; s++)
+        if (U8(PTR(loader, 0x10) + s * 0x150, 0x79)) return hash_str(PTR(loader, 0x10) + s * 0x150);
+    return 0;
+}
 
 static char *exe(uint32_t rva) {
     char *stub = (char *)g_params;
@@ -253,7 +253,7 @@ static int load(uint32_t event, char *loader) {
 /* undo what resume() changed in the event's parameters */
 static void restore(char *gp, char *loader) {
     char *race = PTR(gp, 0x378);
-    if (old.event && old.event == event_of(gp)) {
+    if (old.event && old.event == code_of(gp)) {
         if (U16(race, 0x34) == old.new_minutes) U16(race, 0x34) = old.minutes;
         if (old.grid_start && I32(race, 0x08) == ROLLING) {
             I32(race, 0x08) = GRID;
@@ -310,7 +310,7 @@ static void set_road(void) {
 static void resume(char *gp, char *org, char *loader) {
     char *race = PTR(gp, 0x378);
     race_org = org;
-    old.event = cur.event;
+    old.event = code_of(gp);
     old.minutes = U16(race, 0x34);
     copy(old.grid, loader + 0x68, sizeof old.grid);
     base_ms = cur.elapsed;
@@ -384,7 +384,7 @@ static char *laps_of(char *score, int32_t slot) {
 
 /* Laps without a row or time are those before a resumed race's start. The screen's list trips over a time of 0 and shows
    later laps several times, so give them the game's own "no time". */
-#define COUNTS 0x800000000000 /* the flag of a lap that counts: the others are red */
+#define COUNTS 0x800000000000/* the flag of a lap that counts: the others are red */
 static void fill_laps(char *table, int32_t laps) {
     for (int32_t k = 0; k < laps && k < ROWS; k++)
         if (k >= U16(table, 0xa) || !I32(table, 0x10 + 8 * k)) I64(table, 0x10 + 8 * k) = COUNTS | NO_TIME;
@@ -476,6 +476,8 @@ void rs_phase(char *mode) {
     line.score = 0;
     int32_t state = I32(mode, 0x1a4);
     _Bool before = state == 3 || state == 4, race = state == 6 || state == 10;
+    player = race ? I32(holder_of(mode), 0x204) + 1 : 0;
+    if (race && ch_driving()) ch_car(player_car(loader_of(mode)));
     char *gp = g_params();
     uint32_t event = before || race ? event_of(gp) : 0;
     cur_event = race ? event : 0;
@@ -523,6 +525,10 @@ void rs_start(char *mode) {
 
 /* the light goes green: the game's race clock starts at 0 */
 void rs_green(char *impl) {
+    if (!rs_mode && player > 0) { /* any other race: only its list of laps, see rs_line */
+        watch_line(PTR(impl, 0x1748), player - 1);
+        line.car = PTR(impl, 0x19b8) + (player - 1) * 0xad0;
+    }
     if (!rs_mode || impl != PTR(PTR(race_org, RACE_MGR), 0x48)) return;
     char *live = PTR(impl, 0x1748), *recs = PTR(impl, 0x19b8);
     for (uint32_t s = 0; s < cur.cars; s++) {
@@ -570,6 +576,7 @@ void rs_lap(char *mode, int32_t slot, int32_t laps, int32_t flag) {
     uint32_t n = car_count(loader);
     if (n < 2 || n > CARS || (uint32_t)slot >= n || !(length > 100.0f)) return;
     watch_line(live, slot);
+    line.car = recs + slot * 0xad0;
 
     double at[CARS], first = -1e30;
     for (uint32_t s = 0; s < n; s++) {
@@ -658,14 +665,23 @@ void rs_finish(char *mode, int32_t slot) {
 /* `event` (a car has passed the line or a sector) is about to be entered in the score. In a resumed race the game's own
    lap table goes wrong: it is one row short from the start, and some laps come with the time of the lap before, or twice.
    So keep the player's laps right here: each goes into its own row, with the time since the last pass of the line where
-   the game has none or the old one. Is the event one to leave out? */
+   the game has none or the old one. Other races can get the time of the lap before, too (two laps with the same time).
+   Is the event one to leave out? */
 _Bool rs_line(char *score, int32_t slot, char *event) {
     if (!line.score || score != line.score || slot != line.slot || !(U8(event, 5) & 1)) return 0;
     char *board = PTR(score, 0x310 + 24 * I32(score, 0x14)), *table = laps_of(score, slot);
     int32_t lap = I16(event, 2), now = I32(line.live, 0x30), total = I32(event, 0x78), ms = I32(event, 0x10);
     if (line.lap && lap == line.lap) {
-        if (now - line.now < 5000) return 1; /* the same pass again */
-        I16(event, 2) = (int16_t)++lap;      /* a new one with the old lap */
+        if (now - line.now < 5000) { /* the same pass again */
+            if (rs_mode) return 1;
+            if (table && lap >= 2 && lap - 2 < U16(table, 0xa)) { /* into the same row */
+                I32(event, 0x10) = I32(table, 0x10 + 8 * (lap - 2));
+                U16(table, 0xa) = (uint16_t)(lap - 2);
+            }
+            return 0;
+        }
+        lap++; /* a new one with the old lap */
+        if (rs_mode || (I16(line.car, 0x8e) ? I16(line.car, 0x8e) : I32(line.car, 0x84)) >= lap) I16(event, 2) = (int16_t)lap;
     }
     _Bool known = line.lap && lap > line.lap;
     if (total <= 0 || total >= NO_TIME || (known && total <= line.total)) total = known ? line.total + now - line.now : now;
@@ -685,22 +701,36 @@ _Bool rs_line(char *score, int32_t slot, char *event) {
     return 0;
 }
 
-static char *put(char *to, const char *words, int64_t n) {
+char *rs_put(char *to, const char *words, int64_t n) {
     while (n-- > 0 && *words) *to++ = *words++;
     return to;
 }
 
-static char *put_number(char *to, int32_t n) {
-    if (n > 9) to = put_number(to, n / 10);
+char *rs_put_number(char *to, int32_t n) {
+    if (n > 9) to = rs_put_number(to, n / 10);
     *to++ = (char)('0' + n % 10);
     return to;
 }
 
-/* What the page of a race with this title says about its saved race, up to 160 bytes, and their length. 0: not one of our races.
-   The title may have the licence in front ("[S] ") and " (Sophy)" behind. */
-int rs_note(const char *title, uint64_t len, char *words) {
-    uint32_t i = 0, k = 0;
-    char *start = words;
+/* the short name of a car with this label's hash, up to 80 bytes: nothing if there is none */
+char *rs_put_car(char *to, uint32_t car) {
+    for (char *row = PTR(exe(CAR_ROWS), 0), *end = PTR(exe(CAR_ROWS), 8); row < end; row += CAR_ROW) {
+        const char *label = PTR(row, 8);
+        int64_t n = 0;
+        while (label && label[n]) n++;
+        if (n && hash(label, n) == car) {
+            char name[0x28] __attribute__((aligned(16)));
+            g_car_name(name, I32(row, 0));
+            to = rs_put(to, chars(name), I64(name, 0x18) < 80 ? I64(name, 0x18) : 80);
+            if ((uint64_t)I64(name, 0x20) >= 0x10) g_free(PTR(name, 8));
+            break;
+        }
+    }
+    return to;
+}
+
+/* the hash of a race's name; its title may have the licence in front ("[S] ") and " (Sophy)" behind */
+uint32_t rs_title(const char *title, uint64_t len) {
     if (len > 3 && title[0] == '[')
         for (; len; len--)
             if (*title++ == ' ') {
@@ -708,43 +738,49 @@ int rs_note(const char *title, uint64_t len, char *words) {
                 break;
             }
     if (len > 8 && title[len - 1] == ')' && title[len - 8] == ' ' && title[len - 7] == '(') len -= 8;
-    uint32_t h = hash(title, (int64_t)len);
-    while (i < PLACES && rs_titles[i] != h) i++;
-    if (i == PLACES) return 0;
+    return hash(title, (int64_t)len);
+}
 
-    int found = read_place(rs_events[i]) && one.laps >= 2 && one.elapsed >= 0 && one.day <= GAME_DAY;
-    while (found && k < CARS && !one.car[k].player) k++;
-    if (!found || k == CARS) {
-        words = put(words, "No Mid-Race Save present", 99);
+/* The saved race with this name (its hash), singly (0) or as a championship's round (ROUND): its car, and the laps that are left of it
+   or minus the minutes; 0 = none, NO_LONG_RACE = races with this name are not saved. */
+#define NO_LONG_RACE INT32_MIN
+int32_t rs_left(uint32_t title, uint32_t round, uint32_t *car) {
+    uint32_t i = 0, k = 0;
+    while (i < PLACES && rs_titles[i] != title) i++;
+    if (i == PLACES) return NO_LONG_RACE;
+    if (!read_place(rs_events[i] ^ round) || one.laps < 2 || one.elapsed < 0 || one.day > GAME_DAY) return 0;
+    while (k < CARS && !one.car[k].player) k++;
+    if (k == CARS) return 0;
+    *car = one.car[k].label;
+    int32_t left = rs_length[i] < 0 ? (-rs_length[i] * 60000 - one.elapsed + 59999) / 60000 : rs_length[i] - (one.laps - 1);
+    if (left < 1) left = 1;
+    return rs_length[i] < 0 ? -left : left;
+}
+
+char *rs_put_laps(char *to, int32_t left) { return rs_put(rs_put_number(to, left), left == 1 ? " lap left" : " laps left", 99); }
+
+/* What the page of a race with this title says about its saved race, up to 170 bytes, and their length. 0: not one of our races.
+   series: the page tells about its championship, too. */
+int rs_note(const char *title, uint64_t len, char *words, int series) {
+    uint32_t car = 0;
+    char *start = words;
+    int32_t left = rs_left(rs_title(title, len), 0, &car);
+    if (left == NO_LONG_RACE) return 0;
+    if (!left) {
+        words = rs_put(words, series ? "Single race: No Mid-Race Save present" : "No Mid-Race Save present", 99);
         *words = 0;
         return (int)(words - start);
     }
-    words = put(words, "Race already in progress: ", 99);
-    for (char *row = PTR(exe(CAR_ROWS), 0), *end = PTR(exe(CAR_ROWS), 8); row < end; row += CAR_ROW) {
-        const char *label = PTR(row, 8);
-        int64_t n = 0;
-        while (label && label[n]) n++;
-        if (n && hash(label, n) == one.car[k].label) {
-            char name[0x28] __attribute__((aligned(16)));
-            g_car_name(name, I32(row, 0));
-            char *to = put(words, chars(name), I64(name, 0x18) < 80 ? I64(name, 0x18) : 80);
-            if ((uint64_t)I64(name, 0x20) >= 0x10) g_free(PTR(name, 8));
-            if (to != words) words = put(to, ", ", 2);
-            break;
-        }
-    }
-    int32_t left = rs_length[i] - (one.laps - 1);
-    if (rs_length[i] < 0) {
-        left = (-rs_length[i] * 60000 - one.elapsed + 59999) / 60000;
-        if (left < 1) left = 1;
-        words = put(put_number(words, left / 60), ":", 1);
-        *words++ = (char)('0' + left % 60 / 10);
-        *words++ = (char)('0' + left % 10);
-        words = put(words, " hours left", 99);
-    } else {
-        if (left < 1) left = 1;
-        words = put(put_number(words, left), left == 1 ? " lap left" : " laps left", 99);
-    }
+    words = rs_put(words, series ? "Single race already in progress: " : "Race already in progress: ", 99);
+    char *to = rs_put_car(words, car);
+    if (to != words) words = rs_put(to, ", ", 2);
+    if (left < 0) {
+        words = rs_put(rs_put_number(words, -left / 60), ":", 1);
+        *words++ = (char)('0' + -left % 60 / 10);
+        *words++ = (char)('0' + -left % 10);
+        words = rs_put(words, " hours left", 99);
+    } else
+        words = rs_put_laps(words, left);
     *words = 0;
     return (int)(words - start);
 }

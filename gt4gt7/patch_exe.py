@@ -1,13 +1,11 @@
-"""GT4 Career exe patches for GT7 v1.73 and v1.71 as RyGT sets them up (Offline mode profile).
+"""GT4 Career exe patches for GT7 v1.73 as RyGT sets it up (Offline mode profile).
 
-Each version has its own data file (data/gt4_native_hook_<version>.json) with the same parts at that version's
-addresses: four redirects to our table and race archives, nine hooks into our code, and the temporary gp.gpb preload
-stub used during extraction. Our code and its state live in an appended PE section, `.gt4cc`, because the 1.73
-executable has no room left inside .elf0. EXTRA_PATCHES below holds the plain byte patches for 1.73; the 1.71 ones are
-made from them by native/build_exe_171.py and sit in its data file.
+The data file (data/gt4_native_hook_173.json) has four redirects to our table and race archives, nine hooks into our
+code, and the temporary gp.gpb preload stub used during extraction. Our code and its state live in an appended PE
+section, `.gt4cc`, because the executable has no room left inside .elf0. EXTRA_PATCHES below holds the plain byte patches.
 
-Each also has a "resume" part (save and resume in the endurance races, native/endurance_resume.c): more code
-and hooks, behind the older code's data in the same section.
+The file also has a "resume" part (saved races and championships, native/build_endurance_resume.py): more code and
+hooks, behind the older code's data in the same section.
 
 Calls from our code into the game are stored as fixups (field offset, next instruction offset, target .elf0 address)
 and resolved against the section's address when it is added.
@@ -26,11 +24,11 @@ import time
 from typing import Iterator
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-GAMES = ("1.73", "1.71")
+GAMES = ("1.73",)
 SECTION_NAME = b".gt4cc"
 OLD_SECTION_NAME = b".gt4old"
 SECTION_FLAGS = 0xE0000020  # code | execute | read | write
-REQUIREMENT = ("GT4 Career needs GT7 1.73 or 1.71, set up by RyGT with its Offline mode profile. If another mod has changed the "
+REQUIREMENT = ("GT4 Career needs GT7 1.73, set up by RyGT with its Offline mode profile. If another mod has changed the "
                "exe, uninstall that mod first.")
 ELF0_RVA = 0x10000  # .elf0 address = PE RVA - 0x10000 (also its file offset in RyGT builds)
 
@@ -45,9 +43,7 @@ Patch = tuple[int, bytes, bytes]  # (.elf0 address, original bytes, patched byte
 
 @lru_cache(maxsize=None)
 def extra_patches(game: str) -> list[Patch]:
-    if game == "1.73":
-        return EXTRA_PATCHES
-    return [(p["va"], bytes.fromhex(p["orig_hex"]), bytes.fromhex(p["new_hex"])) for p in data(game)["extra_patches"]]
+    return EXTRA_PATCHES
 
 
 def _align(v: int, a: int) -> int:
@@ -245,7 +241,6 @@ EXTRA_PATCHES: list[Patch] = [
 # the 42.195 km are done, so the daily workout's ticket is never given. `jae` -> NOPs.
 NO_TICKET_PATCH: dict[str, Patch] = {
     "1.73": (0x2d7b17a, bytes.fromhex("3dd3a400007338"), bytes.fromhex("3dd3a400009090")),
-    "1.71": (0x16fb75a, bytes.fromhex("3dd3a400007338"), bytes.fromhex("3dd3a400009090")),
 }
 
 
@@ -303,28 +298,16 @@ RETIRED: list[Patch] = [
      bytes.fromhex("488b4e08488b068b308b1181fa000000400f85995cd5fe81fef1ffff7f750c488d353c000000e945c61ffc31d2488b050ca4460383b850010000030f856f5cd5fec6805001000002e9635cd5fe488b068b3081fef1ffff7f750383ceffe96e83d5fe2f4150505f444154412f6774345f6d7973746572795f6361722e706e6700")),
 ]
 
-# The same for 1.71
-RETIRED_171: list[Patch] = [
-    # more power and less weight for AI cars, before they got a real turbo
-    (0x3beb413, bytes.fromhex("eb004989c7488b7d904885ff7417488b0731f64c39f7400f95c6ff502048c7459000000000488bbd60ffffff4885ff7416488d8540ffffff488b1f31f64839c7400f95c6ff5320488b45c84883f810721b488b7db0480501f0ffff483dffefffff7704488b7ff8e8519d16004c89ffe869d516000f0b4989c7ebaa4989c7488b45904883f810"),
-     bytes.fromhex("48899d50ffffff4885db7479488b8568ffffff81b82c0100000000c8427e63488b03488b0080b82102000000755441544889dfbe0400000031d2e8eedd67fe488b8568fffffff30f10802c010000f30f1088300100004889dfe86ffbebfd4889dfe8b76867fe4989c44889dfe86c6167fe4889c24c89e6488b7b28e88db973fe415c4885dbc3")),
-    # the used dealer's livery pictures before the mod had its own photos
-    (0x38c4d90, bytes.fromhex("ce0200004883c4385b415c415d415e415f5dc3e87846ffff4989c64983c6484c89f7e8e95bffff4989c74885c00f846f0200004d8d77204c89f7e8d105490085c0740789c7e8d605490048c745b800000000bf58000000e854044900488900488940084889401066c7401801014989c4498b4750488b7808e8a340ffff498b475048894008488900498b4750488940104d8967504c8d65b84c89e7498944240831c0498947584989442410"),
-     bytes.fromhex("4c8b7b384983ff1c7251498d4f04483b4b407747488b432848ba2f6c69766572792f48391075344a8d7438f848ba757365642e6a7067483916752048ba7468756d625f322e488916c74608696d6700c6460c554c8d79ff4c897b384d85ffe9bc04f1fd488b4b384883f91f7232483b4b40732c488b4328807c0801557521817c08fc2e696d67751748ba2f6c69766572792f483910750841808eb504000004488d050234a801e9ecc9f1fd")),
-    (0x17e1820, bytes.fromhex("488d05116ab603"),
-     bytes.fromhex("e9ce350e026690")),
-]
-
 
 def _extras(d: bytearray, game: str, forward: bool, no_tickets: bool = False) -> bool:
     raw, _ = _Pe(d).elf0()
     changed = False
     patches = extra_patches(game)
-    for va, old in SUPERSEDED if game == "1.73" else ():
+    for va, old in SUPERSEDED:
         if bytes(d[raw + va:raw + va + len(old)]) == old:
             d[raw + va:raw + va + len(old)] = next(o for a, o, _ in EXTRA_PATCHES if a == va)
             changed = True
-    for va, orig, old in RETIRED if game == "1.73" else RETIRED_171:
+    for va, orig, old in RETIRED:
         if bytes(d[raw + va:raw + va + len(old)]) == old:
             d[raw + va:raw + va + len(old)] = orig
             changed = True
@@ -356,6 +339,8 @@ def _section_blob(game: str, sec_rva: int) -> bytes:
     base = sec_rva - ELF0_RVA
     for field, nxt, target in s["fixups"] + more["fixups"]:
         struct.pack_into("<i", blob, field, target - (base + nxt))
+    for field, target in more["calls"]:
+        struct.pack_into("<i", blob, field, target - (field + 4))
     return bytes(blob)
 
 
@@ -405,7 +390,7 @@ def _game_version(path: str, mtime: int, size: int) -> str | None:
 
 
 def game_version(exe_path: Path) -> str | None:
-    """"1.73" or "1.71" (vanilla, or patched by this or an earlier build), None for anything else."""
+    """"1.73" (vanilla, or patched by this or an earlier build), None for anything else."""
     try:
         st = Path(exe_path).stat()
     except OSError:

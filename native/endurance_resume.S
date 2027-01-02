@@ -1,10 +1,12 @@
-# Entries of endurance_resume.c and book_jumps.c: the hooks in the game's code and the calls into it (GT7 1.73
-# and 1.71; the addresses in the comments are those of 1.73).
+# Entries of endurance_resume.c, championships.c and book_jumps.c: the hooks in the game's code and the calls into it
+# (GT7 1.73).
 # Built into the .gt4cc section at offset 0x1f00 by build_endurance_resume.py, which fills in the game's addresses
 # (g_* labels: 5 byte jumps, stored as fixups like the other calls of the section).
 .intel_syntax noprefix
 .section .text.entry,"ax"
 .globl hook_phase, hook_entry, hook_lap, hook_finish, hook_race_start, hook_quests, hook_races, hook_list_key, bj_list_key, hook_text, hook_lock, hook_score, hook_words, hook_green, hook_clock, hook_scene, hook_weather, hook_ready, hook_laps, hook_laps_again, hook_rows
+.globl hook_playing, hook_set_playing, hook_rounds, hook_prize, hook_number, hook_proceed, hook_event, hook_code, hook_ask
+.globl hook_types, hook_frame, hook_by_frame
 
 .macro GAME name
 .globl \name, \name\()_rel
@@ -135,11 +137,7 @@ hook_lock:                      # start of the setter of a widget's `insensitive
   add rsp,8
   pop rsi
   pop rdi
-.ifdef GT7_171
-  mov rax,[rdi+0x24c]
-.else
   mov rax,[rdi+0x240]
-.endif
   jmp g_lock_rest
 
 hook_score:                     # entry of what enters a passed line in the score (RVA 0x368b8e0): score, slot, event
@@ -227,27 +225,15 @@ hook_ready:                     # call that gets the race on the track ready, sk
   pop rbx
   ret
 
-.ifdef GT7_171
-.set SHOWN_SLOT,-0x9c           # where the function below keeps the slot of the car whose laps it shows
-.else
 .set SHOWN_SLOT,-0xb0
-.endif
 hook_laps:                      # call in what fills the list of laps on the screen (RVA 0x3878d81): how many laps the car has done
   sub rsp,8
-.ifdef GT7_171
-  call [rax+0x18]
-.else
   call [rcx+0x18]
-.endif
   movzx esi,ax
   mov edi,[rbp+SHOWN_SLOT]
   call rs_laps_done
   add rsp,8
-.ifdef GT7_171                  # the instruction behind the call
-  mov edi,eax
-.else
   movzx edx,word ptr [r15+0xa]
-.endif
   ret
 
 hook_laps_again:                # the same (RVA 0x3879844), before it takes a lap without a time off the list
@@ -264,27 +250,111 @@ hook_rows:                      # there: the lap under way minus the one shown l
   push rax
   sub rsp,8
   mov edi,[rbp+SHOWN_SLOT]
-.ifdef GT7_171
-  mov edx,[rdx+0x30]
-.else
   mov edx,[rsi+0x30]
   mov esi,r8d
-.endif
   call rs_new_rows
-.ifdef GT7_171
-  mov esi,eax
-.else
   mov r8d,eax
-.endif
   add rsp,8
   pop rax
   pop rdi
-.ifdef GT7_171
-  mov r12d,[rax+0x60]
-.else
   mov edx,[rax+0x60]
-.endif
   ret
+
+# ------------------------------------------------------------------------------------------------ championships.c
+hook_playing:                   # jump of the scripts' IsPlaying (RVA 0x3c1fd4d)
+  jmp ch_playing
+
+hook_set_playing:               # jump of the scripts' SetPlaying (RVA 0x3c1fd78)
+  jmp ch_set_playing
+
+hook_proceed:                   # jump of the scripts' UpdateAndProceedToNextRound (RVA 0x3c1ff76)
+  jmp ch_proceed
+
+hook_rounds:                    # call in GetCurrentEvents that lists a folder's events (RVA 0x3c21b34): list, folder
+  push rdi
+  push rsi
+  sub rsp,8
+  call ch_rounds
+  add rsp,8
+  pop rsi
+  pop rdi
+  test al,al
+  je g_folder_events
+  mov rax,rdi
+  ret
+
+hook_prize:                     # entry of GetPrize (RVA 0x3c23000): final place
+  push rdi
+  call ch_prize
+  pop rdi
+  test eax,eax
+  js 1f
+  ret
+1:
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_prize_rest
+
+hook_number:                    # entry of what tells a championship's folder from its number (RVA 0x2bf0300): number
+  push rdi
+  call ch_number
+  pop rdi
+  test eax,eax
+  je 1f
+  ret
+1:
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_number_rest
+
+hook_event:                     # entry of what looks an event up (RVA 0x2e1aa50): event (out), id
+  push rdi
+  push rsi
+  sub rsp,8
+  call 1f
+  mov [rsp],rax
+  mov rdi,[rsp+16]
+  mov esi,[rsp+8]
+  call ch_event
+  pop rax
+  pop rsi
+  pop rdi
+  ret
+1:
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_event_rest
+
+hook_code:                      # entry of what loads a function of the scripts (RVA 0x2993a30): function, file
+  push rdi
+  sub rsp,16
+  call 1f
+  mov [rsp],rax
+  mov rdi,[rsp+16]
+  call ch_code
+  mov rax,[rsp]
+  add rsp,24
+  ret
+1:
+  push rbp
+  mov rbp,rsp
+  push r15
+  jmp g_code_rest
+
+hook_ask:                       # jump of the scripts' GetHotEvent (RVA 0x29fbbc): out, this, id
+  push rdi
+  push rsi
+  sub rsp,8
+  mov edi,edx
+  call ch_ask
+  mov edx,eax
+  add rsp,8
+  pop rsi
+  pop rdi
+  jmp g_hot_event
 
 GAME g_start_sky
 GAME g_make_ready
@@ -309,6 +379,8 @@ GAME g_cafe_quests
 GAME g_race_list
 GAME g_set_key
 GAME g_set_text
+GAME g_set_font
+GAME g_set_image
 GAME g_insert_child
 GAME g_pack_alignment_y
 GAME g_lock_rest
@@ -317,3 +389,79 @@ GAME g_score_rest
 GAME g_words_rest
 GAME g_car_name
 GAME g_free
+GAME g_user
+GAME g_playing
+GAME g_set_playing
+GAME g_set_round
+GAME g_folder
+GAME g_rankings
+GAME g_set_rankings
+GAME g_enter
+GAME g_proceed
+GAME g_records
+GAME g_record
+GAME g_add_record
+GAME g_set_record
+GAME g_push
+GAME g_instruction
+GAME g_symbol
+GAME g_symbol_index
+GAME g_folder_events
+GAME g_prize_rest
+GAME g_number_rest
+GAME g_event_rest
+GAME g_code_rest
+GAME g_hot_event
+GAME g_mod_text
+GAME g_types
+
+# ------------------------------------------------------------------------------------------------ folders.c
+.set ROW, 0x40000000            # + a race's place in EventTable: in the place of the number of its picture
+
+hook_types:                     # call that reads the opened types of folders (RVA 0x3c31ad1): list, save
+  push rdi
+  call g_types
+  pop rdi
+  jmp fd_types
+
+hook_frame:                     # call in GetFrameIDs that puts a race's picture on the list (RVA 0x2bda0fb): list, picture; r15 = place
+  sub rsp,8
+  lea eax,[r15+ROW]
+  mov [rsp],eax
+  mov rsi,rsp
+  call g_push
+  add rsp,8
+  ret
+
+hook_by_frame:                  # GetEventDataByFrameID, before its search (RVA 0x2bd9d15): rax = races, rcx = their number, r14d = picture
+  lea rdx,[rax+0x98]
+  lea edi,[r14-ROW]
+  cmp rdi,rcx
+  jae 1f
+  mov esi,edi                   # the search starts at this race and ends there
+  imul edi,edi,0xc0
+  add rdx,rdi
+  mov r14d,[rdx]
+1:
+  ret
+
+hook_mod_text:                  # every text of the mod comes by (.gt4cc section 0xa8c, before text_alias_173.S): this, GT7's text
+  push rdi
+  push rsi
+  push rdx
+  push r8
+  push r9
+  push r10
+  push r11
+  sub rsp,8
+  mov rdi,rsi
+  call ch_text
+  add rsp,8
+  pop r11
+  pop r10
+  pop r9
+  pop r8
+  pop rdx
+  pop rsi
+  pop rdi
+  jmp g_mod_text

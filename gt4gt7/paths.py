@@ -90,6 +90,11 @@ class RygtPaths:
         return self.app_data_dir / "gt4_mystery_car.png"
 
     @property
+    def book_cups(self) -> tuple[Path, Path]:
+        """The cup on menu books that are championships, in the Cafe's list and archive (native/book_jumps.c)."""
+        return self.app_data_dir / "gt4_book_cup.png", self.app_data_dir / "gt4_book_cup_s.png"
+
+    @property
     def used_photos(self) -> list[Path]:
         """The installed photos of the used dealer's cars with a racing livery (native/used_livery_picture_173.S)."""
         return sorted(self.app_data_dir.glob("gt4_used_*.jpg"))

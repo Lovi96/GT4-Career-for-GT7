@@ -44,7 +44,7 @@ from .dealer_lines import add_dealer_rows
 from .gpb4 import pack_gpb4
 from .paths import INSTALLER_ROOT, RygtPaths, default_rygt_root
 from .rtext_mod import GT4_EVENT_FOLDER_ORDER, build_gt4_text_bin, event_title
-from . import ai_paints, gt4_171, pictures
+from . import ai_paints, pictures
 from .gt4_halls import apply_tables as apply_gt4_halls, configure_prizes, prize_seed as hall_prize_seed, prize_style, random_licence_prizes
 from .paint import paint_counts, random_paint
 
@@ -939,8 +939,6 @@ def build_and_write_bundle(
     hide_prizes: keep prize cars out of race/book descriptions and Luca's offer lines.
     no_tickets: rewards pay credits instead of roulette tickets.
     """
-    if not paths.is_173:
-        gt4_171.apply()
     configure_prizes(prize_seed, hide_prizes)
     src_dms = dms_dir or paths.vanilla_dms_dir
     src_gp = gp_dir or paths.vanilla_gp_dir
@@ -949,7 +947,8 @@ def build_and_write_bundle(
     gpb, stats = build_gt4_dms_gpb(src_dms, campaign, skip_chores, vanilla_shop, no_tickets)
     paths.dms_gpb.parent.mkdir(parents=True, exist_ok=True)
     paths.dms_gpb.write_bytes(gpb)
-    paths.mystery_car_png.write_bytes((Path(__file__).parent / "data" / "gt4_mystery_car.png").read_bytes())
+    for picture in (paths.mystery_car_png, *paths.book_cups):
+        picture.write_bytes((Path(__file__).parent / "data" / picture.name).read_bytes())
     for old in paths.used_photos:
         old.unlink()
     photos, icons, wrong = pictures.make(paths)

@@ -22,7 +22,6 @@ from .gt4_events import (
     GT4_CHAMP_BONUS, GT4_PAY, GT4_SPECIAL_PAY, GT4_TRACK_M, GT4_TRACKS_IN_GT7, LOGO_IDS,
     LATE_ONE_MAKES, ONE_MAKES, RETIRED_ONE_MAKES, ROLLING_START, ROLLING_START_LAYOUTS, SAVED_EVENTS, SPECIAL_PACE, SPECIALS, SUB, T_GR4, T_GRB_DIRT, T_GRB_TARMAC, T_GT3, T_ROAD_MID, T_SNOW_GRB, T_SNOW_ROAD, WET_DONOR, ai_tyre, wear,
 )
-from .gt4_champs import CHAMPIONSHIPS, ROUND_IDS
 from .gt4_luca import ENDING_LINE, LUCA
 from .gt4_time import start_time
 from .gt4_tracks import SOPHY_TRACKS, SOPHY_UNOFFICIAL_TRACKS, TRACKS
@@ -40,8 +39,9 @@ KEEP_FOLDERS = ("Demo", "autodemo", "Dev_", "Family_Mode", "test", "Misc")
 LIC_NAMES = {0: "none", 1: "B", 2: "A", 3: "IB", 4: "IA", 5: "S"}
 TEMPLATE_QUEST = 912  # extra race book used as the template for every book's quest rows
 
-# Folder hosts: the EventFolder row each GT4 folder takes over (internal name only; the directory
-# shows the logo). Vanilla folders whose logo matches are used first.
+# EventType ids of the directory's folders, which it lists by this number: GT7's own without the weekly challenges', then new
+# ones, which native/folders.c opens
+FOLDER_TYPES = LOGO_IDS + list(range(49, 256))
 TIER_NAMES = ("Easy", "Normal", "Hard")
 
 # Target PP per event for the A-Spec / underdog bonus (GT4 had no PP; estimated from the AI field)
@@ -136,6 +136,10 @@ def _special_races(s: dict) -> list[dict]:
     return races
 
 
+# GT7's own ten championships were part of the career, with books, until 1.4.1. The quests of these books stay unused, so that
+# the others keep theirs in every save.
+OLD_CHAMPIONSHIPS = 10
+
 # installer options (set by configure_prizes before a build)
 PRIZE_SEED: str | None = None   # None = GT4 prize cars; any text = random prize cars, no duplicates
 HIDE_PRIZES = False             # keep the prize car out of race/book descriptions and Luca's offer
@@ -162,7 +166,7 @@ def _randomize_prizes(books: list[dict], seed: str) -> None:
     assert need <= len(pool), (need, len(pool))
     it = (c for c in pool if not c.startswith("car_color_sample"))  # GT7's paint test cars, not real prizes
     last = {e["key"] for e in ENDURANCE + LATE_ONE_MAKES}
-    for b in (b for b in books if not b.get("championship") and b["key"] not in last):
+    for b in (b for b in books if b["key"] not in last):
         if b["hall"] != "Special Conditions":
             b["prizes"] = [next(it) for _ in b["prizes"]]
         elif b["key"] == b["event"]["key"]:  # the event's three books in a row, as when they were one
@@ -171,9 +175,8 @@ def _randomize_prizes(books: list[dict], seed: str) -> None:
     # the licence prizes come from the same shuffled pool, after the books (no duplicates)
     _RANDOM_LICENCE.clear()
     _RANDOM_LICENCE.update({k: next(it) for k in LICENCE_PRIZE_KEYS})
-    for b in books:  # last, so older seeds keep their other prizes
-        if b.get("championship"):
-            b["prizes"] = [next(it) for _ in b["prizes"]]
+    for _ in range(OLD_CHAMPIONSHIPS):  # the cars their books had: older seeds keep their other prizes
+        next(it)
     for b in books:
         if b["key"] in last:
             b["prizes"] = [next(it) for _ in b["prizes"]]
@@ -287,18 +290,8 @@ def plan() -> dict:
         late.extend(rs)
         books.append(dict(key=e["key"], name=e["name"], hall=e["hall"], folder=e["folder"], races=rs,
                           prizes=[e["prize"]], gt4_prizes=[e["gt4_prize"]], lic=e["lic"], note=e["note"], event=e))
-    # GT7's championships: a book each; their rounds stay outside "races", which are the hall races
-    for n, c in enumerate(CHAMPIONSHIPS, 1):
-        rounds = [dict(
-            title=f"{c['name']}: Round {i}", stem=stem, code=code, laps=laps, lic=c["lic"], tmpl=c["tmpl"],
-            event=c["key"], ai=list(c["ai"]), reg=dict(c["reg"]), tyre="Any", ai_tyre=c["ai_tyre"], p1=c["pay"][0], pay=c["pay"],
-            mins=laps * TRACKS[code][2] / (c["kph"] / 3.6) / 60, wet=False, tier=None, folder=c["folder"], championship=n,
-            pp=suggested_pp(c), seed=c["key"], picture=picture) for i, (stem, code, laps, picture) in enumerate(c["rounds"], 1)]
-        slots.append(n_slots)
-        n_slots += 1
-        books.append(dict(key=c["key"], name=c["name"], hall="Championships", folder=c["folder"], races=rounds, championship=n,
-                          prizes=[c["prize"]], gt4_prizes=[""], lic=c["lic"], note="", event=c))
-    # GT4's Endurance Hall: added after them, so every other race and book keeps its event row and quest; its races
+    n_slots += OLD_CHAMPIONSHIPS
+    # GT4's Endurance Hall: added after all these, so every other race and book keeps its event row and quest; its races
     # lead their folder. The late one-makes follow for the same reason.
     endurance = []
     for e in ENDURANCE + LATE_ONE_MAKES:
@@ -321,32 +314,22 @@ def plan() -> dict:
         slots.append(n_slots)
         n_slots += 1
         books.append(b)
-    assert len(folders) <= len(LOGO_IDS), len(folders)
-    for i, f in enumerate(folders):
-        f["type_id"] = LOGO_IDS[i]
-    for b in books:  # GT4 championship bonus on top of the car (split books share it)
+    for b in books:  # GT4's championships: what the champion gets on top of the car (split books share it)
         bonus = GT4_CHAMP_BONUS.get(b["event"]["key"], 0)
         n_parts = 2 if b["event"].get("book_split") else 1
         b["bonus"] = bonus // n_parts
     if PRIZE_SEED is not None:
         _randomize_prizes(books, PRIZE_SEED)
     races = [r for f in folders for r in f["races"] if not r.get("late")] + late
-    f = by_key[ENDURANCE[0]["folder"]]
-    f["races"], f["name"] = endurance + f["races"], "Endurance"
     row = 0
     for i, r in enumerate(races):
         while row - (len(races) - len(late)) in retired:
             row += 1
         r["index"], r["row"] = i, row  # row: place in assign_stems' pool of vanilla event rows
         row += 1
-    for f in folders:
-        for r in f["races"]:
-            r["folder"] = f["key"]
     for b in books:
         for r in b["races"]:
             r["book"], r["prize"] = b["key"], b["prizes"][0]
-        if b.get("championship"):
-            continue
         pictures = PICTURES[b["event"]["key"]] if b["hall"] == "Special Conditions" else PICTURES[b["key"]]
         if b["hall"] == "Special Conditions":  # listed for all three difficulties
             n, t = len(b["races"]), TIER_NAMES.index(b["races"][0]["tier"])
@@ -355,7 +338,7 @@ def plan() -> dict:
         for r, picture in zip(b["races"], pictures, strict=True):
             r["picture"] = picture
     # Cafe order: one licence ladder (none, B, A, IB, IA, S); within a licence hall events, then
-    # one-makes, then GT7's championships, each by suggested PP. The Gran Turismo World Championship (it plays the credits)
+    # one-makes, each by suggested PP. The Gran Turismo World Championship (it plays the credits)
     # closes IA, then come Special Conditions and the endurance races. Sunday Cup opens the career, as in GT4. "slot" is the book's
     # place before sorting; it picks the quest id, so the order never changes which save progress
     # belongs to which book.
@@ -366,9 +349,44 @@ def plan() -> dict:
     one_makes = {e["key"] for e in ONE_MAKES + LATE_ONE_MAKES if e["hall"].endswith("One-Make")}
     books.sort(key=lambda b: (b["key"] != "sunday_cup", ("Special Conditions", "Endurance Hall").index(b["hall"]) + 1
                               if b["hall"] in ("Special Conditions", "Endurance Hall") else 0, b["lics"], b["key"] == ENDING_BOOK,
-                              bool(b.get("championship")), b["key"] in one_makes, 0 if b["hall"] == "Special Conditions" else b["races"][0]["pp"],
+                              b["key"] in one_makes, 0 if b["hall"] == "Special Conditions" else b["races"][0]["pp"],
                               b["slot"]))
+    # the series that were championships in GT4 are ones here too (native/championships.c): a book's "series" is the number of its
+    # championship, the same as long as new ones come last
+    for n, b in enumerate(sorted((b for b in books if b["bonus"]), key=lambda b: b["slot"])):
+        b["series"] = n
+        for r in b["races"]:
+            r["series"], r["seed"] = n, b["key"]  # the same drivers in the same colours in every round
+    # The directory: a folder per book, in the order of the books. Formula GT is one event with two books.
+    # Up to here "folders" are the groups that gave the races their event rows.
+    folders, by_key = [], {}
+    for b in books:
+        fkey = b["event"]["key"] if b["event"].get("book_split") else b["key"]
+        if fkey not in by_key:
+            by_key[fkey] = dict(key=fkey, name=b["event"]["name"] if b["event"].get("book_split") else b["name"], book=b["key"],
+                                type_id=FOLDER_TYPES[len(folders)], races=[])
+            folders.append(by_key[fkey])
+        b["folder"] = fkey
+        by_key[fkey]["races"].extend(b["races"])
+        for r in b["races"]:
+            r["folder"] = fkey
+    assert all(b["folder"] in by_key for b in books)
+    assert sum(len(f["races"]) for f in folders) == len(races)
     return dict(folders=folders, books=books, races=races)
+
+
+SERIES_NUMBER = 100  # native/championships.c: NUMBER
+
+
+def championship_series() -> list[dict]:
+    """The books whose races are also the rounds of a championship of ours, in the order of its number."""
+    return sorted((b for b in plan()["books"] if "series" in b), key=lambda b: b["series"])
+
+
+def page_title(race: dict) -> str:
+    """A race's name on its page, without the licence in front."""
+    mm = _max_length(race)
+    return f"{race['title']}{f' (max {mm:,} mm)' if mm else ''}"
 
 
 # --------------------------------------------------------------------------- vanilla row pool
@@ -409,7 +427,6 @@ def assign_stems(dms_dir: Path) -> list[int]:
     if races[-1]["row"] >= len(pool):
         raise RuntimeError(f"GT4 halls need {races[-1]['row'] + 1} race rows, vanilla has {len(pool)}")
     out = [pool[r["row"]] for r in races]
-    assert not set(out) & set(ROUND_IDS), "a hall race needs a championship round's event row"
     return out
 
 
@@ -423,13 +440,7 @@ def race_by_stem(dms_dir: Path) -> dict[str, dict]:
     out = {}
     for s, r in zip(stems, plan()["races"]):
         out[str(s)] = dict(r, title_code=tk[s][:-6] if tk[s].endswith("_Title") else tk[s])
-    for r in championship_rounds():
-        out[str(r["stem"])] = dict(r, title_code=tk[r["stem"]].removesuffix("_Title"))
     return out
-
-
-def championship_rounds() -> list[dict]:
-    return [r for b in plan()["books"] if b.get("championship") for r in b["races"]]
 
 
 # --------------------------------------------------------------------------- tables
@@ -487,14 +498,14 @@ def logo_hash(logo: str) -> int:
 def book_category(b: dict) -> int:
     """Where L1 and R1 stop in the Cafe's list and among a track's races (native/book_jumps.c): 0 the first books,
     1-5 their licence, 6 Special Conditions, 7 Endurance."""
-    return 7 if b["key"].startswith("en_") else 6 if b["folder"].startswith("sc_") else b["lic"]
+    return 7 if b["key"].startswith("en_") else 6 if b["hall"] == "Special Conditions" else b["lic"]
 
 
 def book_title(b: dict) -> str:
     """Cafe title with the licence the book needs: "[B] Clubman Cup (5 races)"."""
     tag = f"[{LIC_NAMES[b['lic']]}] " if b["lic"] else ""
     n = len(b["races"])
-    word = "round" if b.get("championship") else "race"
+    word = "round" if "series" in b else "race"
     return f"{tag}{b['name']} ({n} {word}{'s' if n > 1 else ''})"
 
 
@@ -528,52 +539,33 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
     cc = _tab(raw, meta, "CarCodeList.dmsb")
     car_id = {cc.get_str(r, 0x08): cc.get_i32(r, 0x00) for r in range(len(cc.rows))}
 
-    # ---- folders: GT4 folder -> EventFolder row and EventType id / logo
+    # ---- folders: each has a new EventFolder row (GT7's own are left without a type, so the directory doesn't list
+    # them) and an EventType row with its logo
     ef = _tab(raw, meta, "EventFolder.dmsb")
     ety = _tab(raw, meta, "EventType.dmsb")
-    v_meta, v_raw = _vanilla(str(dms_dir))
-    v_ef = _tab(v_raw, v_meta, "EventFolder.dmsb")
-    v_ety = _tab(v_raw, v_meta, "EventType.dmsb")
-    v_logo = {v_ety.get_i32(r, 0): v_ety.get_str(r, 0x08) for r in range(len(v_ety.rows))}
-    folder_of_logo = {}
-    for r in range(len(v_ef.rows)):
-        t = v_ef.get_i32(r, 0x28)
-        if t and v_logo.get(t) and not v_ef.get_str(r, 0x08).startswith("Weekly"):
-            folder_of_logo.setdefault(v_logo[t], v_ef.get_str(r, 0x08))
-    # Hidden vanilla one-make folders host the GT4 folders whose logo has no folder of its own
-    spare_hosts = ["41_-_La_Festa_Cavallino", "44_-_World_Classic_Car_Week", "13_-_American_Muscle_Car_Week",
-                   "38_-_Japan_Cup", "22_-_Renault_Sport_Trophy", "06_-_Toyota_86_Meeting",
-                   "07_-_Mazda_Roadster_Cup", "27_-_King_of_American_Customs"]
-    ef_row = {ef.get_str(r, 0x08): r for r in range(len(ef.rows))}
-    ef_id = {ef.get_str(r, 0x08): ef.get_i32(r, 0x00) for r in range(len(ef.rows))}
-    host: dict[str, str] = {}
-    used = set()
-    for f in p["folders"]:
-        h = folder_of_logo.get(f["logo"])
-        if h and h not in used:
-            host[f["key"]] = h
-            used.add(h)
-    for f in p["folders"]:
-        if f["key"] not in host:
-            h = next(x for x in spare_hosts if x in ef_row and x not in used)
-            host[f["key"]] = h
-            used.add(h)
     for r in range(len(ef.rows)):
-        name = ef.get_str(r, 0x08)
-        if name.startswith("Weekly"):
-            continue
-        ef.set_i32(r, 0x28, 0)
-    for f in p["folders"]:
-        f["host"] = host[f["key"]]
-        f["host_id"] = ef_id[host[f["key"]]]
-        ef.set_i32(ef_row[host[f["key"]]], 0x28, f["type_id"])
+        if not ef.get_str(r, 0x08).startswith("Weekly"):
+            ef.set_i32(r, 0x28, 0)
+    ef_id = {ef.get_str(r, 0x08): ef.get_i32(r, 0x00) for r in range(len(ef.rows))}
+    new_id = max(ef_id.values())
+    for i, f in enumerate(p["folders"], 1):
+        f["host"], f["host_id"] = f"GT4_{f['key']}", new_id + i
+        ef.rows.append(bytearray(ef.row_size))
+        ef.strings.append({o: "" for o in ef.str_offsets} | {0x08: f["host"]})
+        ef.set_i32(len(ef.rows) - 1, 0x00, f["host_id"])
+        ef.set_i32(len(ef.rows) - 1, 0x28, f["type_id"])
+        ef_id[f["host"]] = f["host_id"]
     raw["EventFolder.dmsb"] = ef.to_bytes()
     # Types no folder uses get spare labels. They, and the rows added below, stay out of the directory.
-    logo_by_type = dict(v_logo)
+    logo_of = {b["key"]: LOGOS.get(b["event"]["key"] if b["hall"] == "Special Conditions" else b["key"], NO_LOGO) for b in p["books"]}
+    row_of_type = {ety.get_i32(r, 0x00): r for r in range(len(ety.rows))}
     for f in p["folders"]:
-        logo_by_type[f["type_id"]] = LOGOS.get(f["races"][0]["book"], NO_LOGO)
-    for r in range(len(ety.rows)):
-        ety.set_str(r, 0x08, logo_by_type[ety.get_i32(r, 0x00)])
+        if f["type_id"] not in row_of_type:
+            row_of_type[f["type_id"]] = len(ety.rows)
+            ety.rows.append(bytearray(ety.row_size))
+            ety.strings.append({})
+            ety.set_i32(len(ety.rows) - 1, 0x00, f["type_id"])
+        ety.set_str(row_of_type[f["type_id"]], 0x08, logo_of[f["book"]])
     # One more row per logo: races and books point at these (native/race_logo_173.S)
     type_row = {ety.get_i32(r, 0x00): r for r in range(len(ety.rows))}
     logo_row: dict[str, int] = {}
@@ -584,7 +576,7 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
         ety.set_i32(len(ety.rows) - 1, 0x00, max(type_row) + len(logo_row))
     # from the folder's type row to the race's logo row, in bytes
     folder_type = {f["key"]: f["type_id"] for f in p["folders"]}
-    logo_off = {b["key"]: (logo_row[LOGOS.get(b["event"]["key"] if b["hall"] == "Special Conditions" else b["key"], NO_LOGO)] - type_row[folder_type[b["folder"]]]) * ety.row_size
+    logo_off = {b["key"]: (logo_row[logo_of[b["key"]]] - type_row[folder_type[b["folder"]]]) * ety.row_size
                 for b in p["books"]}
     raw["EventType.dmsb"] = ety.to_bytes()
     stats["gt4_folders"] = len(p["folders"])
@@ -596,7 +588,10 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
 
     # ---- events: each race takes over one vanilla event row (+ a track-screen card)
     et = _tab(raw, meta, "EventTable.dmsb")
-    champ_order = _apply_championships(raw, meta, et, ef_id)
+    for r in range(len(et.rows)):  # GT7's own championships are gone (their list: native/championships.c, no_list)
+        if et.get_str(r, 0x90) == "GTWorldChampionship":
+            et.set_str(r, 0x08, HIDDEN_FOLDER)
+            et.set_i32(r, 0x10, ef_id[HIDDEN_FOLDER])
     race_of = {s: r for s, r in zip(stems, p["races"])}
     folder_of = {f["key"]: f for f in p["folders"]}
     misc_id = ef_id[HIDDEN_FOLDER]
@@ -678,8 +673,6 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
             rs = sorted(rs, key=lambda r: idx_of.get(et.get_i32(r, 0x00), 10 ** 6))
         elif name.startswith("GTCourse_"):
             rs = sorted(rs, key=card_key)
-        elif name in champ_order:
-            rs = sorted(rs, key=lambda r: champ_order[name].index(et.get_i32(r, 0x00)))
         for i, r in enumerate(rs):
             if name in host_folder or name.startswith("GTCourse_"):
                 et.set_i32(r, 0x14, i)
@@ -695,58 +688,6 @@ def apply_tables(raw: dict, meta: dict, dms_dir: Path) -> dict[str, int]:
     stats.update(_scale_upgrade_prices(raw, meta))
     stats.update(_gt_auto_prices(raw, meta))
     return stats
-
-
-def championship_messages(qid: int) -> tuple[int, int]:
-    """Luca's line ids when a championship ends: as champion (also the book's own line at turn-in), and not."""
-    return _msg_id(qid), _msg_id(qid) - 3
-
-
-def _apply_championships(raw: dict, meta: dict, et: DmsbTable, ef_id: dict[str, int]) -> dict[str, list[int]]:
-    """GT7's ten championships: rounds in EventTable, championship bonus in GTWChampionship. -> folder: event ids."""
-    by_quest = dict(zip((b["key"] for b in plan()["books"]), book_quests(len(plan()["books"]), _tab(raw, meta, "Quests.dmsb"))))
-    gc = _tab(raw, meta, "GTWChampionship.dmsb")
-    ids = set(ROUND_IDS)
-    folders = {f"Championship_{n:02d}": c for n, c in enumerate(CHAMPIONSHIPS, 1)}
-    first: dict[int, int] = {}
-    model: dict[str, int] = {}
-    for r in range(len(et.rows)):
-        name, ev = et.get_str(r, 0x08), et.get_i32(r, 0x00)
-        if name in folders:
-            model.setdefault(name, r)
-        if ev not in ids:
-            continue
-        if name.startswith("GTCourse_") or ev in first:  # track screens list hall races only
-            et.set_str(r, 0x08, HIDDEN_FOLDER)
-            et.set_i32(r, 0x10, ef_id[HIDDEN_FOLDER])
-        else:
-            first[ev] = r
-    assert set(first) == ids and set(model) == set(folders)
-    models = {name: (bytearray(et.rows[r]), dict(et.strings[r])) for name, r in model.items()}
-    for name, c in folders.items():
-        for i, (ev, code, _laps_, picture) in enumerate(c["rounds"]):
-            r = first[ev]
-            own = [(o, et.get_str(r, o)) for o in (0x20, 0x68, 0x70, 0x78)]
-            index = et.get_i32(r, 0x04)
-            et.rows[r], et.strings[r] = bytearray(models[name][0]), dict(models[name][1])
-            for o, v in own:
-                et.set_str(r, o, v)
-            et.set_i32(r, 0x00, ev)
-            et.set_i32(r, 0x04, index)
-            et.set_i32(r, 0x14, i)
-            et.set_str(r, 0x18, TRACKS[code][0])
-            et.set_i32(r, 0x64, c["lic"])
-            et.set_i32(r, 0x98, picture)
-            et.set_i32(r, 0x9C, 0)
-            et.set_str(r, 0xA0, c["ai"][0])
-    for r in range(len(gc.rows)):  # final ranking pays the champion only, as in GT4
-        c = CHAMPIONSHIPS[gc.get_i32(r, 0x00) - 1]
-        for k in range(20):
-            gc.set_i32(r, 0x18 + 4 * k, 0 if k else c["bonus"])
-        for o, msg in zip((0x68, 0x6C), championship_messages(by_quest[c["key"]])):
-            gc.set_i32(r, o, msg)
-    raw["GTWChampionship.dmsb"] = gc.to_bytes()
-    return {name: [x[0] for x in c["rounds"]] for name, c in folders.items()}
 
 
 # TUNING_PARTS_PRICE column -> GT4's price of that part, from GT4's own part tables (the typical car's; they hardly
@@ -804,8 +745,12 @@ def _scale_upgrade_prices(raw: dict, meta: dict) -> dict[str, int]:
 
 
 # GT Auto, from GT4's own menu script: one price for every car. Its wheel shop charged 500 for any wheel, its wing
-# shop 1,200 for any wing (500 to take one off, GT7's price too), and the tuning shop 50,000 for the body refresh.
-GT4_CAR_WASH, GT4_OIL_CHANGE, GT4_BODY_REFRESH = 50, 50, 50000
+# shop 1,200 for any wing (500 to take one off, GT7's price too).
+GT4_CAR_WASH, GT4_OIL_CHANGE = 50, 50
+# Its tuning shop took 50,000 for the body refresh of any car. That is more than many cars cost, and more than a new body for
+# some, which GT4 didn't sell. So only GT7's highest price class pays it, and the others less (the user's wish).
+BODY_REFRESH = {"price_less_300Myen": 15000, "price_300Myen_499Myen": 20000, "price_500Myen_999Myen": 30000,
+                "price_1000Myen_2999Myen": 40000, "price_more_3000Myen": 50000}
 GT4_WHEEL, GT4_WING = 500, 1200
 WINGS = range(35, 40)  # GTAutoCustomPartsItem order: two custom wings, three GT wings
 ROLL_CAGES = range(60, 65)
@@ -819,7 +764,7 @@ def _gt_auto_prices(raw: dict, meta: dict) -> dict[str, int]:
     for r in range(len(t.rows)):
         t.set_i32(r, 0x10, GT4_CAR_WASH)
         t.set_i32(r, 0x14, GT4_OIL_CHANGE)
-        t.set_i32(r, 0x1C, GT4_BODY_REFRESH)
+        t.set_i32(r, 0x1C, BODY_REFRESH[t.get_str(r, 0x08)])
         for off in (0x18, 0x20):  # engine overhaul, wide body
             t.set_i32(r, off, _round_price(t.get_i32(r, off) * UPGRADE_PRICE_SCALE))
     raw["MAINTENANCE_PRICE.dmsb"] = t.to_bytes()
@@ -955,19 +900,6 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
             strs[0x08] = f"MB{qid}_REWARD_{k}"
             _put_row(cr, row, strs, sorted_tab["CommonReward.dmsb"])
             rew_ids.append(rid)
-        if b.get("bonus"):  # GT4 championship bonus: a credits reward (type 1, amount @0x14)
-            k = len(rew_ids)
-            row, strs = clone(*reward_t, qid)
-            rid = qid * 1000 + 200 + k
-            set_i(row, 0, rid)
-            set_i(row, 0x10, 1)
-            set_i(row, 0x14, b["bonus"])
-            set_i(row, 0x18, -1)
-            set_i(row, 0x1c, -1)
-            set_i(row, 0x38, 0)
-            strs[0x08] = f"MB{qid}_REWARD_{k}"
-            _put_row(cr, row, strs, sorted_tab["CommonReward.dmsb"])
-            rew_ids.append(rid)
         assert len(rew_ids) <= 6, b["key"]
         row, strs = clone(*unlock_t, qid)
         set_i(row, 0x30, type_of[b["folder"]])
@@ -984,8 +916,8 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
         for r in range(len(rs.rows)):
             qq, step = divmod(rs.get_i32(r, 0), 10000)
             if qq == qid and step == 2:
-                if b.get("championship"):  # champion (0-based, -1 = never finished), as GT4 asked
-                    res = f"b.GetChampionshipResult({b['championship']})"
+                if "series" in b:  # champion (0-based, -1 = never finished), as GT4 asked
+                    res = f"b.GetChampionshipResult({SERIES_NUMBER + b['series']})"
                     rs.set_str(r, 0x10, f"{res} < 0 ? 255 : {res}")
                     rs.set_str(r, 0x18, "<=")
                     rs.set_str(r, 0x20, "0")
@@ -996,12 +928,6 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
         # messages for new books
         if not any(qm.get_i32(r, 0) == _msg_id(qid) for r in range(len(qm.rows))):
             row, strs = clone(bytearray(qm.rows[qm_t]), dict(qm.strings[qm_t]), qid)
-            _put_row(qm, row, strs, sorted_tab["QuestMessages.dmsb"])
-        if b.get("championship"):  # a second line for a championship that ends without the title
-            won, lost = championship_messages(qid)
-            r0 = next(r for r in range(len(qm.rows)) if qm.get_i32(r, 0) == won)
-            row, strs = bytearray(qm.rows[r0]), {k: v.replace(str(won), str(lost)) for k, v in qm.strings[r0].items()}
-            set_i(row, 0, lost)
             _put_row(qm, row, strs, sorted_tab["QuestMessages.dmsb"])
         for k, r0 in gm_t.items():
             if not any(gm.get_i32(r, 0) == k + qid for r in range(len(gm.rows))):
@@ -1016,7 +942,7 @@ def _apply_books(raw, meta, p, stems, car_id, logo_off: dict[str, int]) -> dict[
         assert len(b["races"]) <= BOOK_SLOTS, b["key"]
         for k, rc in enumerate(b["races"]):
             set_i(row, 0x14 + 8 * k, 1)
-            set_i(row, 0x18 + 8 * k, rc.get("stem") or stem_of[rc["index"]])
+            set_i(row, 0x18 + 8 * k, stem_of[rc["index"]])
         # @0x64 is unused by the game: 1 tells native/book_page_173.S to hide the prize car
         set_i(row, 0x64, 1 if HIDE_PRIZES else 0)
         strs[0x08] = b["name"]
@@ -1241,7 +1167,7 @@ def _set_weather(data: dict, json_dir: Path, mins: float, showers: str | None = 
         data["GTParameter::TrackParameter"]["OverrideTime"] = True
 
 
-# vanilla race file -> what to change in it before use (gt4_171.py fills this for GT7 1.71)
+# vanilla race file -> what to change in it before use
 TEMPLATE_FIXES: dict[str, Callable[[dict], None]] = {}
 
 
@@ -1367,9 +1293,11 @@ def build_race_json(stem: str, race: dict, json_dir: Path, base: dict) -> dict:
                                                      EnablePenaltyConsumptionBySelf=False)
         rp.update(EnableDamage=True, BehaviorDamage="Middle")
 
+    if "series" in race:
+        ep["PointTable"] = [12, 10, 8, 7, 6, 5, 4, 3, 2, 1]  # as in GT7's own championships
     # prize money: GT4's own table for 1st..6th, nothing below (as in GT4)
     ep["PrizeTable"] = list(race["pay"]) + [0] * max(18, len(ep.get("PrizeTable") or []) - 6)
-    ep["GameMode"] = "GTWorldChampionship" if race.get("championship") else "GTWorldRace"
+    ep["GameMode"] = "GTWorldRace"
     # The template's own three to six race songs would come up in every race made from it. Without them the game
     # picks from all of its race songs, as in most of its races. The jingles in the list stay.
     if ep.get("MusicEventList"):
@@ -1461,25 +1389,20 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
     out = []
     stems = assign_stems(dms_dir)
     p = plan()
-    for s, rc in [*zip(stems, p["races"]), *((r["stem"], r) for r in championship_rounds())]:
+    for s, rc in zip(stems, p["races"]):
         tk = title_key[s]
         code = tk[:-6] if tk.endswith("_Title") else tk
         tag = f"[{LIC_NAMES[rc['lic']]}] " if rc["lic"] else ""
         mm = _max_length(rc)
         rule = f"Only cars up to {mm:,} mm long. " if mm else ""
-        name = f"{tag}{rc['title']}{f' (max {mm:,} mm)' if mm else ''}"
+        name = tag + page_title(rc)
         out.append(("EventDescription", tk, _sophy_text(rc, name, " (Sophy)")))
-        if rc.get("championship"):
-            copy_text = "Win the championship for its Cafe book."
-            if not HIDE_PRIZES:
-                copy_text += f" Prize car: {prize_name(rc['prize'])}."
-        else:
-            copy_text = f"{rule}GT4: {rc['gt4']}."
-            if not HIDE_PRIZES:
-                whole = "" if "clock" in rc and rc["clock"] else " for the whole series"
-                copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
-            if (rc.get("event") or "").startswith(("en_", *SAVED_EVENTS)):
-                copy_text += " Saved every lap: go on later with the same car."
+        copy_text = f"{rule}GT4: {rc['gt4']}."
+        if not HIDE_PRIZES:
+            whole = " of the championship" if "series" in rc else "" if rc.get("clock") else " for the whole series"
+            copy_text += f" Prize car{whole}: {prize_name(rc['prize'])}."
+        if (rc.get("event") or "").startswith(("en_", *SAVED_EVENTS)):
+            copy_text += " Saved every lap: go on later with the same car."
         out.append(("EventDescription", f"{code}_Copy", _sophy_text(rc, copy_text, f" {SOPHY_LINE}")))
         out.append(("EventDescription", f"{code}_EventTarget", _sophy_text(rc, _rule_text(rc), " | Sophy AI")))
     meta, raw = _vanilla(str(dms_dir))
@@ -1497,15 +1420,12 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
         prizes = ", ".join(prize_name(c) for c in b["prizes"])
         many = len(b["prizes"]) > 1
         shown = ("mystery prize cars" if many else "a mystery prize car") if HIDE_PRIZES else prizes
-        if b.get("bonus"):
-            shown += f" and a {b['bonus']:,} Cr. championship bonus"
-        champ = b.get("championship")
         out.append(("", f"QuestDetail_MB{qid}_Description_",
-                    f"World Circuits, Championships: win the {b['name']} title ({n} rounds) to get {shown}. The "
-                    f"champion also gets {b['event']['bonus']:,} Cr. A result you already have counts." if champ else
+                    f"{b['hall']}: win the {b['name']} as a championship of {n} rounds to get {shown}. The champion also gets "
+                    f"{b['bonus']:,} Cr. Start it on the page of any of its races." if "series" in b else
                     f"{b['hall']}: win {f'all {n} races of ' if n > 1 else ''}{b['name']} to get {shown}. "
                     f"{'Wins you already have count' if n > 1 else 'A win you already have counts'}."))
-        learn_more, start = b["event"]["luca"] if champ else LUCA[b["key"]]
+        learn_more, start = LUCA[b["key"]]
         out.append(("", f"Buddy_MenuGTCafe_CafeMaster_normal_MB{qid}_{401000 + qid}", learn_more))
         # the book intro animation takes its title/number from this tag (no "/>": the game ignores that form)
         out.append(("", f"Buddy_MenuGTCafe_CafeMaster_normal_MB{qid}_{402000 + qid}", f"<qprop id={qid}>{start}"))
@@ -1520,13 +1440,8 @@ def race_texts(dms_dir: Path) -> list[tuple[str, str, str]]:
                 continue
             out.append(("", key, start))
         won = f"the prize car{'s' if many else ''}" if HIDE_PRIZES else f"the {prizes}"
-        if champ:
-            out.append(("", done_key, f"You are the {b['name']} champion. That is the whole championship done, and with its "
-                                      f"Cafe book {won} {'are' if many else 'is'} yours. Well driven."))
-            won_id, lost_id = championship_messages(qid)
-            out.append(("", done_key.replace(str(won_id), str(lost_id)),
-                        f"So that was {b['name']}, but you need the title for the Cafe book. The points start from zero "
-                        f"again next time, so have some coffee and go back."))
+        if "series" in b:
+            out.append(("", done_key, f"You are the {b['name']} champion, so {won} {'are' if many else 'is'} yours. Well driven."))
             continue
         out.append(("", done_key,
                     f"You won {'every race of ' if n > 1 else ''}{b['name']}. That is the whole {'series' if n > 1 else 'race'} "
@@ -1618,7 +1533,7 @@ def book_progress_table(dms_dir: Path) -> tuple[dict[str, int], dict[int, str]]:
     lines: dict[int, str] = {0: "  World Circuits"}
     i = 0
     for qid, b in zip(qids, p["books"]):
-        if b.get("championship"):  # no race wins to count: only the name, and no ordinal
+        if "series" in b:  # no race wins to count: only the name, and no ordinal
             lines[qid] = "  " + b["name"]
             continue
         # The native code reads the ordinal as (character - 0x1F) & 127: 1..96 are the characters 0x20..0x7F,

@@ -75,7 +75,7 @@ LEGEND_RACERS_PRIZE_CARS: tuple[tuple[str, int], ...] = (
     ("mustang_gt_race_xx", 4464),
 )
 
-# car -> its finished versions, for the random prize cars (gt4_171.apply takes out NOT_IN_171)
+# car -> its finished versions, for the random prize cars
 PRIZE_STYLES: dict[str, list[int]] = {}
 for _car, _style, *_ in RARE_USED_CARS + LEGEND_RACERS + LEGEND_RACERS_PRIZE_CARS:
     PRIZE_STYLES.setdefault(_car, []).append(_style)

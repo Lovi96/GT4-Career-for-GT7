@@ -3,11 +3,11 @@
 # 🏁 GT4 Career for Gran Turismo 7
 
 **The Gran Turismo 4 career, rebuilt inside GT7.**<br>
-For GT7 1.73 and 1.71 on RyGT
+For GT7 1.73 on RyGT
 
 ### [⬇️ Download the latest version](https://github.com/Lovi96/GT4-Career-for-GT7/releases/latest)
 
-[Features](#-features) • [What's different](#-whats-different-from-the-default-campaign) • [Install](#-install) • [GT4's map and music](#-optional-the-gt4-converters) • [GT7 1.71](#-gt7-173-or-171) • [Troubleshooting](#-troubleshooting) • [Changelog](CHANGELOG.txt)
+[Features](#-features) • [What's different](#-whats-different-from-the-default-campaign) • [Install](#-install) • [GT4's map and music](#-optional-the-gt4-converters) • [Troubleshooting](#-troubleshooting) • [Changelog](CHANGELOG.txt)
 
 </div>
 
@@ -17,7 +17,7 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
 
 | Event books | Races | Prize cars | Track layouts | Endurance races |
 |:---:|:---:|:---:|:---:|:---:|
-| **133** | **475** | **133** | **90** | **16** |
+| **123** | **441** | **123** | **90** | **16** |
 
 </div>
 
@@ -25,6 +25,7 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
 
 ### The career
 - **One book per event series.** Win every race in it and the prize car is yours.
+- **Real championships.** The 30 series that were championships in GT4 are ones here too, with points and a final ranking: become champion for the prize car and GT4's championship prize money. Stop after any round and go on later from the page of any of its races. You can still drive every race on its own.
 - **GT4's own numbers.** Lap counts, prize money, prize cars and prices follow GT4's data wherever GT7 has the track or the car.
 - **All the big events.** 1000 Miles!, All Japan GT, DTM, Formula GT, one-makes for 20 car makers, dirt and snow events, and endurance races of up to 24 hours.
 - **A-Spec points.** Win in a weaker car for more points like in GT4.
@@ -40,7 +41,7 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
 ### The races
 - **Honest AI.** 16 cars in every race, full pace on Hard, no rubber banding. Rivals can slip up when you pressure them.
 - **Real strategy.** Faster tyre wear and fuel use in the long events, and rain on the tracks that support it.
-- **Stop a long race and go on later.** The endurance races, 1000 Miles! and Formula GT save themselves every lap: quit, or close the game, and start the race again with the same car. You keep your place, laps, fuel and tyre wear, and the time of day, the weather and the wet road are as you left them.
+- **Stop a long race and go on later.** The endurance races, 1000 Miles! and Formula GT save themselves every lap: quit, or close the game, and start the race again with the same car. You keep your place, laps, fuel and tyre wear, and the time of day, the weather and the wet road are as you left them. This works in their championships, too.
 - **GT4's time of day.** The sun stands as high as it did on that track in GT4: Route 5 is raced at night, Hong Kong and Seattle in the evening sun.
 - **Gran Turismo Sophy.** If you use RyGT's Sophy AI folder, the races on the layouts she knows say (Sophy) in their name and description.
 
@@ -63,14 +64,14 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
 
 ## 📥 Install
 
-1. You need **GT7 1.73 or 1.71** set up with RyGT's *Offline mode* profile, and [Python 3.10 or newer](https://www.python.org/downloads/) with *Add python.exe to PATH* ticked.
+1. You need **GT7 1.73** set up with RyGT's *Offline mode* profile, and [Python 3.10 or newer](https://www.python.org/downloads/) with *Add python.exe to PATH* ticked.
 2. Close the game and the launcher, unzip the mod and run `install.bat`.
 3. Drag your RyGT folder into the window and answer the questions. The first time, GT7 opens and closes by itself for a moment.
 4. For a fresh career, first move this save file somewhere safe:
    ```
    <RyGT folder>\user\savedata\CUSA24769\_sd\gt7offline\gt7save.bin
    ```
-   Older RyGT versions call it `gt7s173.bin` on GT7 1.73.
+   Older RyGT versions call it `gt7s173.bin`.
 
 **Updating:** unzip the new version over the old folder and run `install.bat` again. It remembers your answers and your seed. From a version before 1.4.1, GT7 opens and closes by itself once more.
 
@@ -80,7 +81,7 @@ You have 10,000 credits, a lot full of worn-out used cars and a map where every 
 
 ## 🎶 Optional: the GT4 converters
 
-These bring more of GT4 into GT7 1.73 and 1.71. Each one works alone, with or without the career, and in any order.
+These bring more of GT4 into GT7 1.73. Each one works alone, with or without the career, and in any order.
 
 > [!IMPORTANT]
 > **You have to decrypt GT4.VOL yourself first.**
@@ -114,18 +115,6 @@ GT4 has its menu music only as notes and short instrument sounds, which the PS2 
 
 **Linux:** `./gt4-menu-converter.sh` and `./gt4-music-converter.sh` (not tested with this version)
 
-## 🎮 GT7 1.73 or 1.71?
-
-The installer and the converters see which version you have. Every feature works on both, but 1.71 has no Autumn Ring, no SUGO and not every car, so there:
-
-- 23 races run on other tracks, for about the same distance.
-- The BMW Z8 stands in for the M5 '05, the Ferrari F430 for the F355 and the Renault 4 for the 2CV, and the Civic Race pays the Garage RCR Civic.
-- 2CV Classics is a Renault 4 race, 4L Classics.
-- The used car dealer has 24 of the 34 rare finished cars, and fewer Legend Cars have a racing livery.
-
-> [!NOTE]
-> The 1.71 version, with its endurance saves and converters, has only been checked outside the game. Nobody has tried it in the game yet, so keep a copy of your save. Bug reports are welcome!
-
 ## 🔧 Troubleshooting
 
 | Message or problem | What to do |
@@ -135,7 +124,7 @@ The installer and the converters see which version you have. Every feature works
 | **The installer times out while reading the tables** | Start GT7 once so its shaders can compile, close it, then run `install.bat --timeout 240`. |
 | **A GT4 converter says that GT4 is still packed, or finds no map or music** | It needs the folder with the unpacked files of GT4.VOL, not the disc image and not GT4.VOL itself. |
 | **"gt4music.exe is missing" or can't be started, or "Some car pictures could not be made" because of gt4pictures.exe** | Some antivirus programs block these. Allow them there and unpack the zip again. |
-| **"Unsupported Gran Turismo 7.exe"** | The game isn't version 1.73 or 1.71 with RyGT's *Offline mode* profile, or another mod has changed it (uninstall that mod first). Nothing has been changed. |
+| **"Unsupported Gran Turismo 7.exe"** | The game isn't version 1.73 with RyGT's *Offline mode* profile, or another mod has changed it (uninstall that mod first). Nothing has been changed. |
 
 Not every race has been driven yet. Saving and going on in an endurance race has been tried in the game on 1.73, but none has been driven for its full new length yet. Bug reports are welcome: [open an issue](https://github.com/Lovi96/GT4-Career-for-GT7/issues).
 

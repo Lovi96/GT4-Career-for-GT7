@@ -198,10 +198,4 @@ LOGOS: dict[str, str] = {
     "en_infineon": "world_proto",
     "en_capitan200": "premium_sports",
     "en_newyork200": "premium_sports",
-    # books of GT7's championships
-    "tokyo_highway_parade": "j_tuning_car",
-    "petit_alsace_cup": "french_blue",
-    "trial_mountain_cup": "muscle_car",
-    "asia_oceania": "japan_cup",
-    "pan_american": "stars_stripes",
 }

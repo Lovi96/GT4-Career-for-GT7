@@ -1,14 +1,14 @@
 ================================================================================
   GT4 CAREER FOR GRAN TURISMO 7
   The Gran Turismo 4 career, rebuilt inside GT7
-  Version 1.4.1, for GT7 1.73 and 1.71 on RyGT
+  Version 1.5.0, for GT7 1.73 on RyGT
 ================================================================================
 
 You have 10,000 credits, a lot full of worn-out used cars and a map where every
 hall is already open. Win the Sunday Cup, take your licences and work your way
 up to Formula GT and twenty-four hours at Le Mans.
 
-  133 event books  |  475 races  |  133 prize cars
+  123 event books  |  441 races  |  123 prize cars
   90 track layouts  |  16 endurance races
 
 
@@ -16,6 +16,11 @@ FEATURES
 --------------------------------------------------------------------------------
 
 * One book per event series. Win every race in it and the prize car is yours.
+
+* Real championships. The 30 series that were championships in GT4 are ones here
+  too, with points and a final ranking: become champion for the prize car and
+  GT4's championship prize money. Stop after any round and go on later from the
+  page of any of its races. You can still drive every race on its own.
 
 * GT4's own numbers. Lap counts, prize money, prize cars and prices follow
   GT4's data wherever GT7 has the track or the car.
@@ -45,7 +50,8 @@ FEATURES
 * Stop a long race and go on later. The endurance races, 1000 Miles! and Formula
   GT save themselves every lap: quit, or close the game, and start the race
   again with the same car. You keep your place, laps, fuel and tyre wear, and
-  the time of day, the weather and the wet road are as you left them.
+  the time of day, the weather and the wet road are as you left them. This works
+  in their championships, too.
 
 * GT4's map and golden cursor in the menus, and GT4's music in the menus and
   races, with two optional converters. They need your own GT4 with its GT4.VOL
@@ -98,7 +104,7 @@ WHAT'S DIFFERENT FROM THE DEFAULT CAMPAIGN
 INSTALL
 --------------------------------------------------------------------------------
 
-1. You need GT7 1.73 or 1.71 set up with RyGT's Offline mode profile, and
+1. You need GT7 1.73 set up with RyGT's Offline mode profile, and
    Python 3.10 or newer with "Add python.exe to PATH" ticked:
    https://www.python.org/downloads/
 
@@ -109,7 +115,7 @@ INSTALL
 
 4. For a fresh career, first move this save file somewhere safe:
    <RyGT folder>\user\savedata\CUSA24769\_sd\gt7offline\gt7save.bin
-   (older RyGT versions call it gt7s173.bin on GT7 1.73)
+   (older RyGT versions call it gt7s173.bin)
 
 uninstall.bat puts the original game files back. The installer never edits your
 save.
@@ -125,8 +131,8 @@ Linux:     ./install.sh --rygt "/path/to/RyGT"
 OPTIONAL: THE GT4 CONVERTERS
 --------------------------------------------------------------------------------
 
-These bring more of GT4 into GT7 1.73 and 1.71. Each one works alone, with or
-without the career, and in any order.
+These bring more of GT4 into GT7 1.73. Each one works alone, with or without the
+career, and in any order.
 
   !! YOU HAVE TO DECRYPT GT4.VOL YOURSELF FIRST !!
 
@@ -164,27 +170,6 @@ Linux:     ./gt4-menu-converter.sh, ./gt4-music-converter.sh
            (not tested with this version)
 
 
-GT7 1.73 OR 1.71?
---------------------------------------------------------------------------------
-
-The installer and the converters see which version you have. Every feature works
-on both, but 1.71 has no Autumn Ring, no SUGO and not every car, so there:
-
-* 23 races run on other tracks, for about the same distance.
-
-* The BMW Z8 stands in for the M5 '05, the Ferrari F430 for the F355 and the
-  Renault 4 for the 2CV, and the Civic Race pays the Garage RCR Civic.
-
-* 2CV Classics is a Renault 4 race, 4L Classics.
-
-* The used car dealer has 24 of the 34 rare finished cars, and fewer Legend Cars
-  have a racing livery.
-
-The 1.71 version, with its endurance saves and converters, has only been checked
-outside the game. Nobody has tried it in the game yet, so keep a copy of your
-save. Bug reports are welcome!
-
-
 TROUBLESHOOTING
 --------------------------------------------------------------------------------
 
@@ -209,7 +194,7 @@ TROUBLESHOOTING
   again.
 
 * "Unsupported Gran Turismo 7.exe"
-  The game isn't version 1.73 or 1.71 with RyGT's Offline mode profile, or
+  The game isn't version 1.73 with RyGT's Offline mode profile, or
   another mod has changed it (uninstall that mod first). Nothing has been
   changed.
 

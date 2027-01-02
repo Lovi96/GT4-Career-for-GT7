@@ -1,4 +1,4 @@
-"""GT4 career halls and Special Conditions rebuilt as GT7 World Circuits events (for 1.73; gt4_171.py adapts them to 1.71).
+"""GT4 career halls and Special Conditions rebuilt as GT7 World Circuits events.
 
 Every GT4 event becomes one race book (Formula GT: two, it has 15 races) that pays its prize car
 once every race in it is finished. Data only; gt4_halls.py turns it into tables and race files.
@@ -1002,7 +1002,7 @@ LATE_ONE_MAKES: list[dict] = [
        note="GT4's grid was the New Beetle Cup Car, 50,000 Cr. GT7's only Beetle race car is a Gr.3 at 1,000,000 Cr, too "
             "much for a National B event, so the original Beetle runs instead."),
     om("2cv_classics", "2HP - 2CV Classics", "Citroën", "tous_france", 0, T_ROAD_LOW, 75, 3, _T2000C,
-       "bx_19_trs_87", "Citroën 2CV Type A '54",
+       "ds_21_pallas_70", "Citroën 2CV Type A '54",
        [R("Opera Paris", True, 1, on=BROAD_BEAN), R("Cote d'Azur", False, 1, on=GOODWOOD), R("Autumn Ring Mini", False, 2),
         R("Deep Forest", True, 1), R("Tsukuba", False, 2)],
        ["_2cv_6_c_86"], prize_allowed=False),

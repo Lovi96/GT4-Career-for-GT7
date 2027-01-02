@@ -1,7 +1,7 @@
 """GT4 Career race parameters: builds download0/APP_DATA/gt4_gp.gpb from the
 1,352 extracted GT7 .zgp race JSONs.
 
-Base rules (gt4_halls.py replaces the hall races and championships afterwards):
+Base rules (gt4_halls.py replaces the hall races afterwards):
   1. Standing Grid Starts (StartGrid) on road/street circuits across GTWorldRace,
      GTWorldChampionship, AND EnduranceRace (keeps rolling starts on high-banked ovals).
   2. Honest Non-Rubber-Band AI (preserves Easy/Normal pace handicap!):

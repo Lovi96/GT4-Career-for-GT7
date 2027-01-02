@@ -18,42 +18,45 @@
  * which one is shown. Its note is the label of a button that GT7 never shows there (Quick Race).
  *
  * The page of a race that endurance_resume.c saves also says, behind its name and suggested PP, whether there is a saved
- * one: its words go into the subtitle of the page's unused Sport Mode header, which moves there.
+ * one, and the page of a race of a championship (championships.c) how that stands: these words go into the subtitle of the page's
+ * unused Sport Mode header, which moves there. The championship's button is the page's own one for testing.
+ *
+ * Books that are championships ("(5 rounds)" at the end of their title) carry a cup in the Cafe's list and archive, our own
+ * picture, and the words "Championship" there and on both pages of the opened book.
+ *
+ * A folder in the directory of World Circuits has the name of its event, not that of its first race.
  *
  * Widget: name, parent, next one beside it, first child, place, size, state (bit 30 = visible).
  */
 #include <stdint.h>
 
-#ifdef GT7_171
-#define LIST     0x10
-#define WIDGET   8
-#define STATE    0x24c
-#define ALIGN    0x464
-#define TEXT_KEY 0x548
-#define IMAGE    0x480
-#else
-#define LIST     0
-#define WIDGET   0
 #define STATE    0x240
-#define ALIGN    0x3b0          /* of a text: bits 1-4, 1 = in the middle */
+#define ALIGN    0x3b0          /* of a text: bits 1-4, 0-8 from the top left to the bottom right */
+#define LINES    0x8000         /* and of the same word: it can have more than one line */
+#define LETTERS  0x2e0          /* a text's settings: +8 the name of its font */
+#define OUTLINE  (LETTERS + 0xe4)
+#define LINE_MORE (LETTERS + 0xec)
+#define SHADOW   (LETTERS + 0xf4)
+#define CHANGED  (LETTERS + 0x14a)
+#define TEXT_COLOR 0x320
 #define TEXT_KEY 0x458          /* the name of its words in GT7's text files */
 #define IMAGE    0x470          /* of a picture: its file */
-#endif
+#define FROM_DISK 0x498         /* read that file from the disk, not from the page's own package */
 #define NAME     0x28
-#define PARENT   (WIDGET + 0xa0)
-#define NEXT     (WIDGET + 0xb0)
-#define ENABLED  (WIDGET + 0xc0) /* bit 0: without it, the page never lays the widget out or draws it */
-#define PLACE    (WIDGET + 0xd8)
-#define SIZE     (WIDGET + 0xe0)
-#define OPACITY  (WIDGET + 0xe8)
-#define CHILDREN (WIDGET + 0x2e0) /* a list: +0x10 its first */
-#define PAGE     (WIDGET + 0x78)
-#define PACKING  (STATE + (WIDGET ? 0x1c : 0x20)) /* how its page places it: +0x18 alignment, +0x20 margins, +0x28 flags */
-#define UPRIGHT  (LIST + 0x3d0) /* the list's direction: 0 = left to right */
-#define STEP_MIN (LIST + 0x3dc) /* steps of one key press, and while it is held */
-#define STEP_MAX (LIST + 0x3e0)
-#define ITEMS    (LIST + 0x4bc)
-#define FOCUS    (LIST + 0x4c0)
+#define PARENT   0xa0
+#define NEXT     0xb0
+#define ENABLED  0xc0 /* bit 0: without it, the page never lays the widget out or draws it */
+#define PLACE    0xd8
+#define SIZE     0xe0
+#define OPACITY  0xe8
+#define CHILDREN 0x2e0 /* a list: +0x10 its first */
+#define PAGE     0x78
+#define PACKING  (STATE + 0x20) /* how its page places it: +0x18 alignment, +0x20 margins, +0x28 flags */
+#define UPRIGHT  0x3d0 /* the list's direction: 0 = left to right */
+#define STEP_MIN 0x3dc /* steps of one key press, and while it is held */
+#define STEP_MAX 0x3e0
+#define ITEMS    0x4bc
+#define FOCUS    0x4c0
 
 #define F32(p, o) (*(volatile float *)((char *)(p) + (o)))
 #define I32(p, o) (*(volatile int32_t *)((char *)(p) + (o)))
@@ -65,9 +68,14 @@
 
 #pragma GCC visibility push(hidden)
 extern int bj_list_key(char *list, void *page, char *event); /* the game's own handler */
+extern void g_set_font(char *letters, const char *name); /* the name is one of the game's own strings */
 extern void g_insert_child(char *children, void *page, char *widget, char *before); /* takes it from its old parent */
 extern void g_set_text(char *text, const char *words);
-extern int rs_note(const char *title, uint64_t len, char *words); /* endurance_resume.c: length of the words, 0 = not such a race */
+extern int rs_note(const char *title, uint64_t len, char *words, int series); /* endurance_resume.c: length of the words, 0 = not such a race */
+extern void ch_over(void); /* the menus are back after a championship */
+extern int ch_note(const char *title, uint64_t len, char *words, const char **button); /* championships.c: the same, and its button */
+extern void g_set_image(char *image, const char *file, int again); /* file: a string of the game */
+extern void g_set_key(char *text, const char *key); /* and puts its words on it */
 extern void g_pack_alignment_y(char *widget, float y); /* 0 = at the top of its page, 1 = at the bottom */
 
 static uint8_t category[2][BOOKS]; /* [archive][place in the list] */
@@ -82,6 +90,7 @@ static int32_t last_track;
 
 /* after GetCafeQuests: a std::map of quests, in the order of the list */
 void bj_quests(char *map, int archive, int collections, int championships) {
+    ch_over();
     if (collections & 1 || championships & 1)
         return; /* other pages' lists */
     uint8_t *to = category[archive & 1];
@@ -116,6 +125,7 @@ static int same(char *str, const char *want) {
 
 /* after GetUnlockedEventListInLocation: a std::vector of the race's rows, in the order of the list */
 void bj_races(char *list) {
+    ch_over();
     char **row = (char **)PTR(list, 8), **end = (char **)PTR(list, 0x10);
     int n = end - row, k, t = 0;
     if (n <= 0 || n > RACES)
@@ -241,20 +251,177 @@ int bj_key(char *list, void *page, char *event) {
     return done;
 }
 
+static void show(char *w, int on) {
+    I32(w, ENABLED) = (I32(w, ENABLED) & ~1) | on;
+    I32(w, STATE) = (I32(w, STATE) & ~(1 << 30)) | on << 30;
+}
+
+/* the page makes it at least this wide, and everything in it that fills it too */
+static void min_width(char *w, float width) {
+    char *rules = PTR(w, PACKING);
+    if (!rules || F32(rules, 0) == width) return;
+    F32(rules, 0) = width;
+    __atomic_fetch_or((int32_t *)(w + 0x1c4), 2, __ATOMIC_SEQ_CST); /* to be laid out again */
+}
+
+/* The button of a championship, with letters like its neighbours'. All five fit below the page, where the four are 1,488
+ * wide with the gaps of 16. words = 0: no championship. */
+static void show_button(char *w, const char *words) {
+    static const char others[][12] = {"Entry", "ChangeCar", "CarSetting", "RaceShop"};
+    char *footer, *box, *part, *like;
+    while (w && !(footer = child(w, "Footer"))) w = PTR(w, PARENT);
+    if (!w || !(footer = child(footer, "HBox")) || !(w = child(footer, "EntryForDebug"))) return;
+    show(w, words != 0);
+    for (int k = 0; k < 4; k++)
+        if ((part = child(footer, others[k]))) min_width(part, words ? 272 : 360);
+    if (!words || !(box = child(w, "HBox")) || !(part = child(box, "TextFace"))) return;
+    g_set_text(part, words);
+    min_width(w, 336);
+    min_width(box, 304);
+    min_width(part, 304);
+    if (!(like = child(child(child(footer, "ChangeCar"), "HBox"), "TextFace"))) return;
+    for (int k = 0; k < 5; k++) I32(part, TEXT_COLOR + 4 * k) = I32(like, TEXT_COLOR + 4 * k);
+    I32(part, ALIGN) = I32(like, ALIGN);
+    for (int k = OUTLINE; k <= SHADOW; k += 4) I32(part, k) = I32(like, k); /* its own letters have an outline */
+    g_set_font(part + LETTERS, like + LETTERS + 8);
+    U8(part, CHANGED) = 1;
+}
+
+static int ends(const char *str, const char *with) { /* a string of the game */
+    uint64_t len = *(uint64_t *)(str + 0x18), n = 0;
+    const char *s = *(uint64_t *)(str + 0x20) >= 16 ? PTR(str, 8) : str + 8;
+    while (with[n]) n++;
+    for (uint64_t k = 0; k < n; k++)
+        if (len < n || s[len - n + k] != with[k])
+            return 0;
+    return 1;
+}
+
+static int starts(char *str, const char *with) {
+    if (!str)
+        return 0;
+    const char *s = *(uint64_t *)(str + 0x20) >= 16 ? PTR(str, 8) : str + 8;
+    while (*with && *s == *with)
+        s++, with++;
+    return !*with;
+}
+
+/* A book in the list has two pictures on top of each other: Image, the book of the main menus, which GT7 shows if the book's
+ * mark 3 (bonus menu) is off, and in front of it ImageBonus, if it is on, as it is for all of ours. For a championship
+ * Image becomes the bonus book, shown if the mark is on, and ImageBonus the cup on it. An entry of the list can get another book. */
+static void book_cup(char *item, int on) {
+    char *box = child(item, "MenuBook"), *book = child(box, "Image"), *front = child(box, "ImageBonus");
+    if (!book || !front || on == ((I32(book, STATE) >> 15) & 1))
+        return;
+    if (on) {
+        int small = F32(book, SIZE) < 300; /* in the archive */
+        const char *name = small ? "/APP_DATA/gt4_book_cup_s.png" : "/APP_DATA/gt4_book_cup.png";
+        uint64_t cup[5] = {0, (uint64_t)name, 0, 26 + 2 * small, 31};
+        g_set_image(book, front + IMAGE, 0);
+        U8(front, FROM_DISK) = 1;
+        g_set_image(front, (char *)cup, 0);
+    } else {
+        U8(front, FROM_DISK) = U8(book, FROM_DISK);
+        g_set_image(front, book + IMAGE, 0);
+    }
+    I32(book, STATE) = (I32(book, STATE) & ~0x8000) | on << 15;
+}
+
+/* "Bonus Menus", the same words above the title of every book, on one of its pages. Without its key GT7 leaves ours alone. */
+static void book_label(char *text, int on) {
+    static const char key[] = "GTCAFE_LabelBonusTrack";
+    if (!text)
+        return;
+    char *own = text + TEXT_KEY, *at = *(uint64_t *)(own + 0x20) >= 16 ? PTR(own, 8) : own + 8;
+    if (on && same(own, key)) {
+        *at = 0;
+        *(uint64_t *)(own + 0x18) = 0;
+    } else if (!on && !*(uint64_t *)(own + 0x18) && *(uint64_t *)(own + 0x20) >= sizeof key - 1 && *(uint64_t *)(text + 0x498) == 12) {
+        for (unsigned k = 0; k < sizeof key; k++)
+            at[k] = key[k];
+        *(uint64_t *)(own + 0x18) = sizeof key - 1;
+        g_set_key(text, own);
+        return;
+    }
+    if (on)
+        g_set_text(text, "Championship");
+}
+
+/* after a text of the game has got its words: does it belong to a book of the Cafe? */
+static void bj_book(char *w, char *words) {
+    char *name = PTR(w, NAME), *up = PTR(w, PARENT);
+    if (same(name, "QuestTitle")) { /* Information, the left page, both pages */
+        int on = ends(words, "rounds)");
+        book_label(child(up, "Label0"), on);
+        for (int k = 0; k < 2; k++)
+            up = up ? PTR(up, PARENT) : 0;
+        book_label(child(child(child(up, "RaceEventType"), "Detail"), "Label"), on);
+    } else if (up && (same(name, "Title") || same(name, "SubTitle"))
+               && (starts(PTR(up, NAME), "MenuBookItemTemplate") || starts(PTR(up, NAME), "ArchiveItemTemplate"))) {
+        if (same(name, "Title")) {
+            book_cup(up, ends(words, "rounds)"));
+        } else if ((name = child(up, "Title")) && ends(name + 0x480, "rounds)") && *(uint64_t *)(words + 0x18) < 40
+                   && *(uint64_t *)(words + 0x18) && !starts(words, "Championship")) { /* it comes second, and again when the page is set up */
+            char text[64] = "Championship \xc2\xb7 ", *to = text + 16;
+            const char *s = *(uint64_t *)(words + 0x20) >= 16 ? PTR(words, 8) : words + 8;
+            while ((*to++ = *s++)) {}
+            g_set_text(w, text);
+        }
+    }
+}
+
+/* after a text of the game has got its words: is it the name of a folder in the directory, on its tile (EventFolderItem/VBox/HBox/Label)
+ * or on its page (HotEventDetailRoot/HBox/L/VBox/Name)? GT7 takes the name of its first race, "[IB] World Compact Car Race 1 (max
+ * 4,300 mm)", and we leave the event's: "[IB] World Compact Car Race". */
+static void bj_folder(char *w, char *words) {
+    char *name = PTR(w, NAME), *up = w, text[200];
+    int tile = same(name, "Label");
+    if (!tile && !same(name, "Name"))
+        return;
+    for (int k = tile ? 3 : 4; k && up; k--)
+        up = PTR(up, PARENT);
+    if (!up || !starts(PTR(up, NAME), tile ? "EventFolderItem" : "HotEventDetailRoot"))
+        return;
+    uint64_t len = *(uint64_t *)(words + 0x18), n = 0;
+    const char *s = *(uint64_t *)(words + 0x20) >= 16 ? PTR(words, 8) : words + 8;
+    while (n < len && n < sizeof text - 1 && !(s[n] == ' ' && s[n + 1] == '(')) {
+        text[n] = s[n];
+        n++;
+    }
+    uint64_t end = n;
+    while (end && text[end - 1] >= '0' && text[end - 1] <= '9') end--;
+    if (end > 1 && end < n && text[end - 1] == ' ')
+        n = end - 1;
+    text[n] = 0;
+    if (n && n < len)
+        g_set_text(w, text);
+}
+
 /* after any text of the game has got its words: is it the title on a race's page? */
 void bj_title(char *title, char *words) {
-    char *w = title, *line = PTR(title, PARENT), *event = line ? PTR(line, PARENT) : 0, text[160];
+    char *w = title, *line = PTR(title, PARENT), *event = line ? PTR(line, PARENT) : 0, text[480];
+    bj_book(title, words);
+    bj_folder(title, words);
     if (!same(PTR(w, NAME), "Title"))
         return;
     for (int k = 0; k < 3; k++)
         if (!(w = PTR(w, PARENT)) || !same(PTR(w, NAME), k ? k == 1 ? "Event" : "GTWorld" : "HBox"))
             return;
+    static float least; /* GT7's own height of the note */
     char *note = child(line, "SubTitle"), *from;
+    int k;
     if (!note)
         note = child(event, "SubTitle");
     uint64_t len = *(uint64_t *)(words + 0x18);
-    int n = rs_note(*(uint64_t *)(words + 0x20) >= 16 ? PTR(words, 8) : words + 8, len, text);
-    if (!n) {
+    const char *name = *(uint64_t *)(words + 0x20) >= 16 ? PTR(words, 8) : words + 8, *button = 0;
+    int champ = ch_note(name, len, text, &button);
+    if (champ)
+        text[champ] = '\n';
+    int n = rs_note(name, len, text + champ + !!champ, champ);
+    if (champ && !n)
+        text[champ] = 0;
+    show_button(w, button);
+    if (!n && !champ) {
         if (note)
             g_set_text(note, "");
         return;
@@ -262,13 +429,16 @@ void bj_title(char *title, char *words) {
     if (!note && !(note = child(child(child(PTR(w, PARENT), "SportMode"), "Event"), "SubTitle")))
         return;
     /* behind the suggested PP, or a line of its own below, if that would run into "Your Record" (about 9 and 12 px a letter) */
-    int fits = n * 9 + (int)len * 12 <= 840;
+    int fits = !champ && n * 9 + (int)len * 12 <= 840;
     char *to = fits ? line : event, *before = fits ? 0 : child(event, "Description");
     if (PTR(note, PARENT) != to && (from = fits ? title : before)) {
-        I32(note, ALIGN) = I32(title, ALIGN);
+        I32(note, ALIGN) = I32(from, ALIGN) | LINES;
         I32(note, ENABLED) |= 1;
         I32(note, STATE) |= 1 << 30;
         char *rules = PTR(note, PACKING), *pp = child(line, "RecommendedPP");
+        F32(note, LINE_MORE) = -5; /* lines 27 px apart: letters of 20 px * (21 + this) / 12 */
+        if (rules && F32(rules, 4) != 54)
+            least = F32(rules, 4);
         if (rules && (from = PTR(from, PACKING))) {
             for (int k = 0x18; k < 0x2a; k++) /* placed like its new neighbour */
                 U8(rules, k) = U8(from, k);
@@ -279,6 +449,11 @@ void bj_title(char *title, char *words) {
         g_insert_child(to + CHILDREN, U8(to, ENABLED) & 0x80 ? PTR(to, PAGE) : 0, note, before);
         if (fits)
             g_pack_alignment_y(note, 0.5f);
+    }
+    if (PTR(note, PACKING)) { /* room for two lines, if there are two */
+        for (k = 0; text[k] && text[k] != '\n'; k++) ;
+        F32(PTR(note, PACKING), 4) = text[k] ? 54 : least;
+        __atomic_fetch_or((int32_t *)(note + 0x1c4), 2, __ATOMIC_SEQ_CST);
     }
     g_set_text(note, text);
 }

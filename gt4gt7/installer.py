@@ -580,7 +580,7 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
         print("  [2/3] shop_catalog_1710.json: no .vanilla.bak found (left untouched)")
 
     removed = []
-    for artifact in (paths.dms_gpb, paths.gp_gpb, paths.text_bin, paths.mystery_car_png):
+    for artifact in (paths.dms_gpb, paths.gp_gpb, paths.text_bin, paths.mystery_car_png, *paths.book_cups):
         if artifact.exists():
             artifact.unlink()
             removed.append(artifact.name)
